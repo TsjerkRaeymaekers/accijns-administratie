@@ -1318,6 +1318,29 @@ def add_finished_good():
             (ingredient_id, qty, batch_id, datetime.now().date().isoformat(), 'Packaging material for finished good')
         )
     
+    # Auto-create drain transfer from fermenter where batch currently is
+    pkg = PACKAGING_TYPES.get(packaging_type, {})
+    pkg_volume_l = pkg.get('volume_l', 0)
+    drain_volume_l = quantity * pkg_volume_l
+    
+    if drain_volume_l > 0:
+        # Find the fermenter where this batch currently is (most recent transfer TO)
+        current_fermenter = conn.execute('''
+            SELECT to_equipment_id FROM fermenter_transfers 
+            WHERE batch_id = ? 
+            ORDER BY transfer_date DESC, created_at DESC 
+            LIMIT 1
+        ''', (batch_id,)).fetchone()
+        
+        if current_fermenter:
+            conn.execute(
+                '''INSERT INTO fermenter_transfers 
+                   (batch_id, from_equipment_id, to_equipment_id, transfer_type, volume_l, transfer_date, notes) 
+                   VALUES (?, ?, NULL, 'drain', ?, ?, ?)''',
+                (batch_id, current_fermenter['to_equipment_id'], drain_volume_l, 
+                 datetime.now().date().isoformat(), f'Drain for finished good: {quantity}x {packaging_type}')
+            )
+    
     conn.commit()
     conn.close()
     
