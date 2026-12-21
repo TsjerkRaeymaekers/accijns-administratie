@@ -53,10 +53,11 @@ The app runs at http://localhost:5000
 
 ### Packaging Duty (verpakkingsheffing)
 
-| Packaging | Rate |
-|-----------|------|
-| Non-reusable | EUR 9.86/hl |
-| Reusable (with approval) | EUR 1.41/hl |
+| Packaging | Rate | Applies? |
+|-----------|------|----------|
+| Bottles (33cl, 75cl) | EUR 9.86/hl | Yes (consumer packaging) |
+| Barrels (20l, 30l) B2B | — | No (excise suspension) |
+| Reusable packaging | EUR 1.41/hl | With approval only |
 
 ### Calculation Rules
 

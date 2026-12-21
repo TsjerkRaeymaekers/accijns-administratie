@@ -66,10 +66,10 @@ def get_applicable_rate():
 
 
 PACKAGING_TYPES = {
-    'bottle_33cl': {'name': 'Bottle 33cl', 'volume_l': 0.33, 'reusable': False},
-    'bottle_75cl': {'name': 'Bottle 75cl', 'volume_l': 0.75, 'reusable': False},
-    'barrel_20l': {'name': 'Barrel 20l', 'volume_l': 20, 'reusable': True},
-    'barrel_30l': {'name': 'Barrel 30l', 'volume_l': 30, 'reusable': True},
+    'bottle_33cl': {'name': 'Bottle 33cl', 'volume_l': 0.33, 'reusable': False, 'packaging_duty': True},
+    'bottle_75cl': {'name': 'Bottle 75cl', 'volume_l': 0.75, 'reusable': False, 'packaging_duty': True},
+    'barrel_20l': {'name': 'Barrel 20l', 'volume_l': 20, 'reusable': True, 'packaging_duty': False},
+    'barrel_30l': {'name': 'Barrel 30l', 'volume_l': 30, 'reusable': True, 'packaging_duty': False},
 }
 
 
@@ -351,13 +351,16 @@ def calculate_belgian_excise(volume_hl, plato_degrees=None, alcohol_percentage=N
     return round(excise, 2), volume_hl_rounded, plato_category
 
 
-def calculate_packaging_duty(volume_hl, reusable=False):
+def calculate_packaging_duty(volume_hl, packaging_type='bottle_33cl'):
     """Calculate packaging duty (verpakkingsheffing).
-    Non-reusable: €9.86/hl, Reusable: €1.41/hl
-    Volume rounded down to nearest liter.
+    Only applies to consumer packaging (bottles), not B2B barrels.
+    Non-reusable bottles: €9.86/hl, Reusable: €1.41/hl
     """
+    pkg = PACKAGING_TYPES.get(packaging_type, {})
+    if not pkg.get('packaging_duty', False):
+        return 0.0
     volume_hl_rounded = round_volume_hl(volume_hl)
-    rate = PACKAGING_DUTY_REUSABLE if reusable else PACKAGING_DUTY_NON_REUSABLE
+    rate = PACKAGING_DUTY_REUSABLE if pkg.get('reusable') else PACKAGING_DUTY_NON_REUSABLE
     return round(volume_hl_rounded * rate, 2)
 
 
