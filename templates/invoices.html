@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Invoices - Brewery Admin{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Upload Invoice</h2>
+    <form method="POST" action="{{ url_for('upload_invoice') }}" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>Invoice Number</label>
+            <input type="text" name="invoice_number" required placeholder="e.g. INV-2024-001">
+        </div>
+        <div class="form-group">
+            <label>Supplier</label>
+            <input type="text" name="supplier" placeholder="e.g. Hop Supplier BV">
+        </div>
+        <div class="form-group">
+            <label>Invoice Date</label>
+            <input type="date" name="invoice_date">
+        </div>
+        <div class="form-group">
+            <label>Invoice File (PDF, image)</label>
+            <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" required>
+        </div>
+        <button type="submit" class="btn btn-success">Upload Invoice</button>
+        <p style="color: #7f8c8d; font-size: 14px; margin-top: 10px;">AI will extract items, prices, batch numbers automatically (coming soon)</p>
+    </form>
+</div>
+
+<div class="card">
+    <h2>All Invoices</h2>
+    {% if invoices %}
+    <table>
+        <thead>
+            <tr>
+                <th>Invoice #</th>
+                <th>Supplier</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Uploaded</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for inv in invoices %}
+            <tr>
+                <td>{{ inv.invoice_number }}</td>
+                <td>{{ inv.supplier or '-' }}</td>
+                <td>{{ inv.invoice_date or '-' }}</td>
+                <td><span class="badge badge-{{ inv.status }}">{{ inv.status }}</span></td>
+                <td>{{ inv.created_at }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No invoices yet. Upload your first invoice above!</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Finished Goods - Brewery Admin{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Add Finished Goods</h2>
+    <form method="POST" action="{{ url_for('add_finished_good') }}">
+        <div class="form-group">
+            <label>Batch</label>
+            <select name="batch_id" required>
+                <option value="">Select batch...</option>
+                {% for batch in batches %}
+                <option value="{{ batch.id }}">{{ batch.batch_number }} - {{ batch.beer_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Packaging Type</label>
+            <select name="packaging_type" required>
+                {% for key, pkg in packaging_types.items() %}
+                <option value="{{ key }}">{{ pkg.name }} ({{ pkg.volume_l }}L)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" name="quantity" required min="1" placeholder="e.g. 100">
+        </div>
+        <div class="form-group">
+            <label>AC4 Number (optional)</label>
+            <input type="text" name="ac4_number" placeholder="e.g. AC4-2024-001">
+        </div>
+        <button type="submit" class="btn btn-success">Add Finished Goods</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Finished Goods Inventory</h2>
+    {% if finished_goods %}
+    <table>
+        <thead>
+            <tr>
+                <th>Batch</th>
+                <th>Beer</th>
+                <th>Packaging</th>
+                <th>Quantity</th>
+                <th>AC4 #</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in finished_goods %}
+            <tr>
+                <td>{{ item.batch_number }}</td>
+                <td>{{ item.beer_name }}</td>
+                <td>{{ packaging_types[item.packaging_type].name if item.packaging_type in packaging_types else item.packaging_type }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.ac4_number or '-' }}</td>
+                <td>{{ item.created_at }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No finished goods yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

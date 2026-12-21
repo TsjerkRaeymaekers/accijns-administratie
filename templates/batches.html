@@ -12,15 +12,23 @@
         </div>
         <div class="form-group">
             <label>Beer Name</label>
-            <input type="text" name="beer_name" required placeholder="e.g. IPA"
+            <input type="text" name="beer_name" required placeholder="e.g. IPA">
+        </div>
+        <div class="form-group">
+            <label>AC4 Number</label>
+            <input type="text" name="ac4_number" placeholder="e.g. AC4-2024-001">
         </div>
         <div class="form-group">
             <label>Volume (hl)</label>
             <input type="number" name="volume_hl" step="0.1" required placeholder="e.g. 10.5">
         </div>
         <div class="form-group">
-            <label>Alcohol %</label>
-            <input type="number" name="alcohol_percentage" step="0.1" required placeholder="e.g. 5.2">
+            <label>Degrees Plato</label>
+            <input type="number" name="plato_degrees" step="0.1" placeholder="e.g. 12.5">
+        </div>
+        <div class="form-group">
+            <label>Alcohol % (if Plato unknown)</label>
+            <input type="number" name="alcohol_percentage" step="0.1" placeholder="e.g. 5.2">
         </div>
         <div class="form-group">
             <label>Production Date</label>
@@ -38,9 +46,11 @@
             <tr>
                 <th>Batch #</th>
                 <th>Beer</th>
+                <th>AC4 #</th>
                 <th>Volume (hl)</th>
+                <th>Plato</th>
                 <th>Alcohol %</th>
-                <th>Excise (€)</th>
+                <th>Excise (EUR)</th>
                 <th>Date</th>
                 <th>Status</th>
             </tr>
@@ -50,9 +60,11 @@
             <tr>
                 <td>{{ batch.batch_number }}</td>
                 <td>{{ batch.beer_name }}</td>
+                <td>{{ batch.ac4_number or '-' }}</td>
                 <td>{{ batch.volume_hl }}</td>
-                <td>{{ batch.alcohol_percentage }}%</td>
-                <td>€{{ "%.2f"|format(batch.volume_hl * batch.alcohol_percentage * 17.53) }}</td>
+                <td>{{ batch.plato_degrees or '-' }}</td>
+                <td>{{ batch.alcohol_percentage or '-' }}{% if batch.alcohol_percentage %}%{% endif %}</td>
+                <td>EUR {{ "%.2f"|format(batch.volume_hl * (batch.plato_degrees or (batch.alcohol_percentage or 0)/0.4) * (0.748 if batch.plato_degrees else 1.87)) }}</td>
                 <td>{{ batch.production_date }}</td>
                 <td><span class="badge badge-{{ batch.status }}">{{ batch.status }}</span></td>
             </tr>
