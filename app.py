@@ -505,6 +505,8 @@ TRANSLATIONS_NL = {
     'WIP Stock Card': 'WIP Voorraadfiche',
     'Beer in fermenters (not yet finished)': 'Bier in gistvaten (nog niet afgewerkt)',
     'Select fermenter': 'Selecteer gistvat',
+    'Voorraadfiche Gistvaten': 'Voorraadfiche Gistvaten',
+    'Fermenter Contents (WIP)': 'Inhoud gistvaten (WIP)',
     'Are you sure?': 'Weet je het zeker?',
     'Upload': 'Uploaden',
     'Print': 'Afdrukken',
@@ -1352,10 +1354,40 @@ def stock_cards():
         JOIN batches b ON fg.batch_id = b.id
         ORDER BY b.batch_number, fg.packaging_type
     ''').fetchall()
+    
+    # Fermenter contents (WIP)
+    fermenters = conn.execute("SELECT * FROM equipment WHERE equipment_type = 'fermenter' ORDER BY name").fetchall()
+    fermenter_status = []
+    for f in fermenters:
+        incoming = conn.execute(
+            'SELECT COALESCE(SUM(volume_l), 0) as total FROM fermenter_transfers WHERE to_equipment_id = ?',
+            (f['id'],)
+        ).fetchone()['total']
+        outgoing = conn.execute(
+            'SELECT COALESCE(SUM(volume_l), 0) as total FROM fermenter_transfers WHERE from_equipment_id = ?',
+            (f['id'],)
+        ).fetchone()['total']
+        current_volume = incoming - outgoing
+        current_batch = conn.execute('''
+            SELECT ft.*, b.batch_number, b.beer_name
+            FROM fermenter_transfers ft
+            JOIN batches b ON ft.batch_id = b.id
+            WHERE ft.to_equipment_id = ?
+            ORDER BY ft.transfer_date DESC, ft.created_at DESC
+            LIMIT 1
+        ''', (f['id'],)).fetchone()
+        fermenter_status.append({
+            'name': f['name'],
+            'capacity_l': f['capacity_l'],
+            'current_volume_l': round(current_volume, 1),
+            'current_batch': dict(current_batch) if current_batch else None,
+        })
+    
     conn.close()
     return render_template('stock_cards.html',
                            ingredients=ingredients_list,
                            finished_goods=finished,
+                           fermenter_status=fermenter_status,
                            packaging_types=PACKAGING_TYPES)
 
 

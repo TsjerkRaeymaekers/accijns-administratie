@@ -84,4 +84,51 @@
     <p style="color: var(--text-muted);">{{ 'No finished products registered'|t }}.</p>
     {% endif %}
 </div>
+
+<div class="card">
+    <div class="report-header">
+        <h1>{{ 'Voorraadfiche Gistvaten'|t }}</h1>
+        <p>{{ 'Fermenter Contents (WIP)'|t }}</p>
+    </div>
+    {% if fermenter_status %}
+    <table>
+        <thead>
+            <tr>
+                <th>{{ 'Fermenter'|t }}</th>
+                <th>{{ 'Current Batch'|t }}</th>
+                <th>{{ 'Beer Name'|t }}</th>
+                <th>{{ 'Current Volume'|t }}</th>
+                <th>{{ 'Capacity'|t }}</th>
+                <th>{{ 'Fill %'|t }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for fs in fermenter_status %}
+            <tr>
+                <td><strong>{{ fs.name }}</strong></td>
+                <td>
+                    {% if fs.current_batch %}
+                        {{ fs.current_batch.batch_number }}
+                    {% else %}
+                        <span style="color: var(--text-muted);">{{ 'Empty'|t }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ fs.current_batch.beer_name if fs.current_batch else '-' }}</td>
+                <td><strong>{{ fs.current_volume_l }} L</strong></td>
+                <td>{{ fs.capacity_l }} L</td>
+                <td>
+                    {% if fs.capacity_l and fs.capacity_l > 0 %}
+                        {{ "%.0f"|format((fs.current_volume_l / fs.capacity_l) * 100) }}%
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: var(--text-muted);">{{ 'No fermenters registered'|t }}.</p>
+    {% endif %}
+</div>
 {% endblock %}
