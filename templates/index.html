@@ -1,56 +1,57 @@
 {% extends "base.html" %}
 
+{% block title %}{{ 'Dashboard'|t }} - {{ app_name }}{% endblock %}
+
 {% block content %}
 <div class="stats">
     <div class="stat-card">
         <div class="value">{{ batches|length }}</div>
-        <div class="label">Total Batches</div>
+        <div class="label">{{ 'Total Batches'|t }}</div>
     </div>
     <div class="stat-card">
         <div class="value">{{ ingredients|length }}</div>
-        <div class="label">Ingredients</div>
+        <div class="label">{{ 'Total Ingredients'|t }}</div>
     </div>
     <div class="stat-card">
         <div class="value">{{ finished_goods|length }}</div>
-        <div class="label">Finished Goods</div>
+        <div class="label">{{ 'Finished'|t }}</div>
     </div>
     <div class="stat-card">
         <div class="value">EUR {{ total_excise }}</div>
-        <div class="label">Total Excise (BE)</div>
+        <div class="label">{{ 'Total Excise (BE)'|t }}</div>
     </div>
 </div>
 
 <div class="card">
-    <h2>Belgian Excise Calculator</h2>
-    <p style="color: #7f8c8d; margin-bottom: 15px; font-size: 14px;">
-        Small brewery rate: EUR 1.0022/hl°Plato (50% reduction). 
-        Plato is rounded to categories (per 2°). Volume rounded down to nearest liter.
+    <h2>{{ 'Excise Duty Calculator'|t }}</h2>
+    <p style="color: var(--text-muted); margin-bottom: 15px; font-size: 14px;">
+        {{ 'Small brewery rate'|t }}: EUR 1.0022/hl°Plato (50% {{ 'reduction'|t }}). {{ 'Plato is rounded to categories'|t }} ({{ 'per 2°'|t }}). {{ 'Volume rounded down to nearest liter'|t }}.
     </p>
     <div class="form-group">
-        <label>Volume (hl)</label>
+        <label>{{ 'Volume (hl)'|t }}</label>
         <input type="number" id="calc-volume" step="0.01" placeholder="e.g. 10.5">
     </div>
     <div class="form-group">
-        <label>Degrees Plato</label>
+        <label>{{ 'Degrees Plato'|t }}</label>
         <input type="number" id="calc-plato" step="0.1" placeholder="e.g. 9.4">
     </div>
-    <button class="btn" onclick="calculateExcise()">Calculate Excise</button>
+    <button class="btn" onclick="calculateExcise()">{{ 'Calculate Excise'|t }}</button>
     <div id="calc-result" style="margin-top: 15px; font-size: 16px;"></div>
 </div>
 
 <div class="card">
-    <h2>Recent Batches</h2>
+    <h2>{{ 'Recent Batches'|t }}</h2>
     {% if batches %}
     <table>
         <thead>
             <tr>
-                <th>Batch #</th>
-                <th>Beer</th>
-                <th>AC4 #</th>
-                <th>Volume (hl)</th>
-                <th>Plato</th>
-                <th>Excise (EUR)</th>
-                <th>Date</th>
+                <th>{{ 'Batch Number'|t }}</th>
+                <th>{{ 'Beer Name'|t }}</th>
+                <th>{{ 'AC4 Number'|t }}</th>
+                <th>{{ 'Volume (hl)'|t }}</th>
+                <th>° {{ 'Plato'|t }}</th>
+                <th>{{ 'Excise (EUR)'|t }}</th>
+                <th>{{ 'Date'|t }}</th>
             </tr>
         </thead>
         <tbody>
@@ -68,7 +69,7 @@
         </tbody>
     </table>
     {% else %}
-    <p style="color: #7f8c8d;">No batches yet. <a href="{{ url_for('batches') }}">Add your first batch!</a></p>
+    <p style="color: var(--text-muted);">{{ 'No batches yet'|t }}. <a href="{{ url_for('batches') }}">{{ 'Add your first batch'|t }}!</a></p>
     {% endif %}
 </div>
 
@@ -84,9 +85,9 @@ async function calculateExcise() {
     });
     const data = await response.json();
     document.getElementById('calc-result').innerHTML =
-        `Volume: ${data.volume_hl} hl (rounded)<br>` +
-        `Plato category: ${data.plato_category}°<br>` +
-        `<strong style="color: #27ae60; font-size: 18px;">Excise: EUR ${data.excise.toFixed(2)}</strong>`;
+        `{{ 'Volume'|t }}: ${data.volume_hl} hl ({{ 'rounded'|t }})<br>` +
+        `{{ 'Plato category'|t }}: ${data.plato_category}°<br>` +
+        `<strong style="color: #27ae60; font-size: 18px;">{{ 'Excise'|t }}: EUR ${data.excise.toFixed(2)}</strong>`;
 }
 </script>
 {% endblock %}

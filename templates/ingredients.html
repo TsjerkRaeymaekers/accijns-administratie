@@ -1,74 +1,74 @@
 {% extends "base.html" %}
 
-{% block title %}Ingredients - Brewery Admin{% endblock %}
+{% block title %}{{ 'Ingredients'|t }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h2>Add New Ingredient</h2>
+    <h2>{{ 'Add New Ingredient'|t }}</h2>
     <form method="POST" action="{{ url_for('add_ingredient') }}">
         <div class="form-group">
-            <label>Name</label>
+            <label>{{ 'Name'|t }}</label>
             <input type="text" name="name" required placeholder="e.g. Pilsner Malt">
         </div>
         <div class="form-group">
-            <label>Category</label>
+            <label>{{ 'Category'|t }}</label>
             <select name="category" required>
-                <option value="malt">Malt</option>
-                <option value="hops">Hops</option>
-                <option value="yeast">Yeast</option>
-                <option value="other">Other</option>
+                <option value="malt">{{ 'Malt'|t }}</option>
+                <option value="hops">{{ 'Hops'|t }}</option>
+                <option value="yeast">{{ 'Yeast'|t }}</option>
+                <option value="other">{{ 'Other'|t }}</option>
             </select>
         </div>
         <div class="form-group">
-            <label>Unit</label>
+            <label>{{ 'Unit'|t }}</label>
             <select name="unit" required>
                 <option value="kg">kg</option>
                 <option value="g">g</option>
                 <option value="l">l</option>
-                <option value="pcs">pcs</option>
+                <option value="pcs">{{ 'pcs'|t }}</option>
             </select>
         </div>
         <div class="form-group">
-            <label>Initial Quantity</label>
+            <label>{{ 'Initial Quantity'|t }}</label>
             <input type="number" name="quantity" step="0.01" value="0">
         </div>
         <div class="form-group">
-            <label>Minimum Stock (alert threshold)</label>
+            <label>{{ 'Minimum Stock (alert threshold)'|t }}</label>
             <input type="number" name="min_stock" step="0.01" value="10">
         </div>
-        <button type="submit" class="btn btn-success">Add Ingredient</button>
+        <button type="submit" class="btn btn-success">{{ 'Add Ingredient'|t }}</button>
     </form>
 </div>
 
 <div class="card">
-    <h2>Inventory</h2>
+    <h2>{{ 'Inventory'|t }}</h2>
     {% if ingredients %}
     <table>
         <thead>
             <tr>
-                <th>Name</th>
-                <th>Category</th>
-                <th>Quantity</th>
-                <th>Unit</th>
-                <th>Min Stock</th>
-                <th>Status</th>
+                <th>{{ 'Name'|t }}</th>
+                <th>{{ 'Category'|t }}</th>
+                <th>{{ 'Quantity'|t }}</th>
+                <th>{{ 'Unit'|t }}</th>
+                <th>{{ 'Min Stock'|t }}</th>
+                <th>{{ 'Status'|t }}</th>
             </tr>
         </thead>
         <tbody>
             {% for item in ingredients %}
             <tr>
                 <td>{{ item.name }}</td>
-                <td>{{ item.category }}</td>
+                <td>{{ item.category|title }}</td>
                 <td>{{ item.quantity }}</td>
                 <td>{{ item.unit }}</td>
                 <td>{{ item.min_stock }}</td>
                 <td>
                     {% if item.quantity <= 0 %}
-                    <span class="badge badge-out">Out of stock</span>
+                    <span class="badge badge-out">{{ 'Out of stock'|t }}</span>
                     {% elif item.quantity < item.min_stock %}
-                    <span class="badge badge-low">Low stock</span>
+                    <span class="badge badge-low">{{ 'Low stock'|t }}</span>
                     {% else %}
-                    <span class="badge badge-active">In stock</span>
+                    <span class="badge badge-active">{{ 'In stock'|t }}</span>
                     {% endif %}
                 </td>
             </tr>
@@ -76,7 +76,7 @@
         </tbody>
     </table>
     {% else %}
-    <p style="color: #7f8c8d;">No ingredients yet. Add your first ingredient above!</p>
+    <p style="color: var(--text-muted);">{{ 'No ingredients yet'|t }}. {{ 'Add your first ingredient'|t }}!</p>
     {% endif %}
 </div>
 {% endblock %}

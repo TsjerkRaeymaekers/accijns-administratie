@@ -1,87 +1,87 @@
 {% extends "base.html" %}
 
-{% block title %}Settings - {{ app_name }}{% endblock %}
+{% block title %}{{ 'Settings'|t }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h2>App Settings</h2>
+    <h2>{{ 'App Settings'|t }}</h2>
     <form method="POST" action="{{ url_for('save_settings') }}" enctype="multipart/form-data">
         
-        <h3 style="color: #2c3e50; margin-top: 20px;">General</h3>
+        <h3 style="color: var(--text); margin-top: 20px;">{{ 'General'|t }}</h3>
         <div class="form-group">
-            <label>App Name</label>
+            <label>{{ 'App Name'|t }}</label>
             <input type="text" name="app_name" value="{{ settings.app_name or '' }}">
         </div>
         <div class="form-group">
-            <label>Theme</label>
+            <label>{{ 'Theme'|t }}</label>
             <select name="theme">
-                <option value="light" {% if settings.theme == 'light' %}selected{% endif %}>Light</option>
-                <option value="dark" {% if settings.theme == 'dark' %}selected{% endif %}>Dark (Night Mode)</option>
+                <option value="light" {% if settings.theme == 'light' %}selected{% endif %}>{{ 'Light'|t }}</option>
+                <option value="dark" {% if settings.theme == 'dark' %}selected{% endif %}>{{ 'Dark (Night Mode)'|t }}</option>
             </select>
         </div>
         <div class="form-group">
-            <label>Language</label>
+            <label>{{ 'Language'|t }}</label>
             <select name="language">
-                <option value="en" {% if settings.language == 'en' %}selected{% endif %}>English</option>
-                <option value="nl" {% if settings.language == 'nl' %}selected{% endif %}>Nederlands</option>
+                <option value="en" {% if settings.language == 'en' %}selected{% endif %}>{{ 'English'|t }}</option>
+                <option value="nl" {% if settings.language == 'nl' %}selected{% endif %}>{{ 'Dutch'|t }}</option>
             </select>
         </div>
         <div class="form-group">
-            <label>Logo</label>
+            <label>{{ 'Logo'|t }}</label>
             {% if settings.logo_path %}
             <img src="{{ settings.logo_path }}" style="max-height: 60px; margin-bottom: 10px; display: block;">
             {% endif %}
             <input type="file" name="logo" accept=".png,.jpg,.jpeg,.gif,.svg">
         </div>
         
-        <h3 style="color: #2c3e50; margin-top: 30px;">Company Information (for invoices)</h3>
+        <h3 style="color: var(--text); margin-top: 30px;">{{ 'Company Information (for invoices)'|t }}</h3>
         <div class="form-group">
-            <label>Company Name</label>
+            <label>{{ 'Company Name'|t }}</label>
             <input type="text" name="company_name" value="{{ settings.company_name or '' }}">
         </div>
         <div class="form-group">
-            <label>VAT / Enterprise Number</label>
+            <label>{{ 'VAT / Enterprise Number'|t }}</label>
             <input type="text" name="company_vat" value="{{ settings.company_vat or '' }}" placeholder="BE0123456789">
         </div>
         <div class="form-group">
-            <label>Address</label>
+            <label>{{ 'Address'|t }}</label>
             <textarea name="company_address" rows="2">{{ settings.company_address or '' }}</textarea>
         </div>
         
-        <h3 style="color: #2c3e50; margin-top: 30px;">AI Invoice Extraction (Mistral AI)</h3>
+        <h3 style="color: var(--text); margin-top: 30px;">{{ 'AI Invoice Extraction (Mistral AI)'|t }}</h3>
         <div class="form-group">
-            <label>Mistral API Key</label>
-            <input type="password" name="mistral_api_key" value="{{ settings.mistral_api_key or '' }}" placeholder="Get from console.mistral.ai">
-            <p style="color: #7f8c8d; font-size: 12px; margin-top: 5px;">Used to extract line items from uploaded invoices automatically</p>
+            <label>{{ 'Mistral API Key'|t }}</label>
+            <input type="password" name="mistral_api_key" value="{{ settings.mistral_api_key or '' }}" placeholder="{{ 'Get from console.mistral.ai'|t }}">
+            <p style="color: var(--text-muted); font-size: 12px; margin-top: 5px;">{{ 'Used to extract line items from uploaded invoices automatically'|t }}</p>
         </div>
         
-        <h3 style="color: #2c3e50; margin-top: 30px;">Email / SMTP (for sending invoices)</h3>
+        <h3 style="color: var(--text); margin-top: 30px;">{{ 'Email / SMTP (for sending invoices)'|t }}</h3>
         <div class="form-group">
-            <label>SMTP Host</label>
+            <label>{{ 'SMTP Host'|t }}</label>
             <input type="text" name="smtp_host" value="{{ settings.smtp_host or '' }}" placeholder="smtp.gmail.com">
         </div>
         <div class="form-group">
-            <label>SMTP Port</label>
+            <label>{{ 'SMTP Port'|t }}</label>
             <input type="number" name="smtp_port" value="{{ settings.smtp_port or '587' }}">
         </div>
         <div class="form-group">
-            <label>SMTP Username</label>
+            <label>{{ 'SMTP Username'|t }}</label>
             <input type="text" name="smtp_user" value="{{ settings.smtp_user or '' }}">
         </div>
         <div class="form-group">
-            <label>SMTP Password</label>
+            <label>{{ 'SMTP Password'|t }}</label>
             <input type="password" name="smtp_password" value="{{ settings.smtp_password or '' }}">
         </div>
         <div class="form-group">
-            <label>From Email</label>
+            <label>{{ 'From Email'|t }}</label>
             <input type="email" name="smtp_from" value="{{ settings.smtp_from or '' }}">
         </div>
         <div class="form-group">
-            <label>Invoice Recipient (Billit inbox)</label>
+            <label>{{ 'Invoice Recipient (Billit inbox)'|t }}</label>
             <input type="email" name="invoice_recipient" value="{{ settings.invoice_recipient or '' }}">
         </div>
         
-        <button type="submit" class="btn btn-success" style="margin-top: 20px;">Save Settings</button>
+        <button type="submit" class="btn btn-success" style="margin-top: 20px;">{{ 'Save Settings'|t }}</button>
     </form>
 </div>
 {% endblock %}
