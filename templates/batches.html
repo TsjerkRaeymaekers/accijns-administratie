@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Batches - Brewery Admin{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Add New Batch</h2>
+    <form method="POST" action="{{ url_for('add_batch') }}">
+        <div class="form-group">
+            <label>Batch Number</label>
+            <input type="text" name="batch_number" required placeholder="e.g. BATCH-2024-001">
+        </div>
+        <div class="form-group">
+            <label>Beer Name</label>
+            <input type="text" name="beer_name" required placeholder="e.g. IPA"
+        </div>
+        <div class="form-group">
+            <label>Volume (hl)</label>
+            <input type="number" name="volume_hl" step="0.1" required placeholder="e.g. 10.5">
+        </div>
+        <div class="form-group">
+            <label>Alcohol %</label>
+            <input type="number" name="alcohol_percentage" step="0.1" required placeholder="e.g. 5.2">
+        </div>
+        <div class="form-group">
+            <label>Production Date</label>
+            <input type="date" name="production_date" required>
+        </div>
+        <button type="submit" class="btn btn-success">Add Batch</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>All Batches</h2>
+    {% if batches %}
+    <table>
+        <thead>
+            <tr>
+                <th>Batch #</th>
+                <th>Beer</th>
+                <th>Volume (hl)</th>
+                <th>Alcohol %</th>
+                <th>Excise (€)</th>
+                <th>Date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for batch in batches %}
+            <tr>
+                <td>{{ batch.batch_number }}</td>
+                <td>{{ batch.beer_name }}</td>
+                <td>{{ batch.volume_hl }}</td>
+                <td>{{ batch.alcohol_percentage }}%</td>
+                <td>€{{ "%.2f"|format(batch.volume_hl * batch.alcohol_percentage * 17.53) }}</td>
+                <td>{{ batch.production_date }}</td>
+                <td><span class="badge badge-{{ batch.status }}">{{ batch.status }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No batches yet. Add your first batch above!</p>
+    {% endif %}
+</div>
+{% endblock %}

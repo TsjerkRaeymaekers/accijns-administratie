@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Ingredients - Brewery Admin{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Add New Ingredient</h2>
+    <form method="POST" action="{{ url_for('add_ingredient') }}">
+        <div class="form-group">
+            <label>Name</label>
+            <input type="text" name="name" required placeholder="e.g. Pilsner Malt">
+        </div>
+        <div class="form-group">
+            <label>Category</label>
+            <select name="category" required>
+                <option value="malt">Malt</option>
+                <option value="hops">Hops</option>
+                <option value="yeast">Yeast</option>
+                <option value="other">Other</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Unit</label>
+            <select name="unit" required>
+                <option value="kg">kg</option>
+                <option value="g">g</option>
+                <option value="l">l</option>
+                <option value="pcs">pcs</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Initial Quantity</label>
+            <input type="number" name="quantity" step="0.01" value="0">
+        </div>
+        <button type="submit" class="btn btn-success">Add Ingredient</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Inventory</h2>
+    {% if ingredients %}
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Quantity</th>
+                <th>Unit</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in ingredients %}
+            <tr>
+                <td>{{ item.name }}</td>
+                <td>{{ item.category }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.unit }}</td>
+                <td>
+                    {% if item.quantity <= 0 %}
+                    <span class="badge badge-out">Out of stock</span>
+                    {% elif item.quantity < 10 %}
+                    <span class="badge badge-low">Low stock</span>
+                    {% else %}
+                    <span class="badge badge-active">In stock</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No ingredients yet. Add your first ingredient above!</p>
+    {% endif %}
+</div>
+{% endblock %}
