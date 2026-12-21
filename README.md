@@ -39,10 +39,7 @@ This app implements the three documents required by FOD Financiën for each tax 
 To enable AI extraction of invoice line items:
 
 1. Get a Mistral AI API key from https://console.mistral.ai
-2. Set the environment variable:
-   ```bash
-   export MISTRAL_API_KEY="your-api-key"
-   ```
+2. Go to **Settings** in the app and enter your API key
 3. Upload an invoice, then click **🤖 Extract with AI** on the Invoices page
 
 The AI will:

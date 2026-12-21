@@ -345,6 +345,7 @@ def init_db():
         'smtp_password': '',
         'smtp_from': '',
         'invoice_recipient': '',
+        'mistral_api_key': '',
         'company_name': '',
         'company_vat': '',
         'company_address': '',
@@ -955,9 +956,9 @@ def extract_invoice_with_ai(filepath):
     if not MISTRAL_AVAILABLE:
         return None, 'Mistral AI SDK not installed'
     
-    api_key = os.environ.get('MISTRAL_API_KEY')
+    api_key = get_setting('mistral_api_key', '')
     if not api_key:
-        return None, 'MISTRAL_API_KEY environment variable not set'
+        return None, 'Mistral API key not configured. Go to Settings and add your API key.'
     
     try:
         client = Mistral(api_key=api_key)
@@ -1133,7 +1134,7 @@ def settings_page():
 def save_settings():
     # Text settings
     text_fields = ['app_name', 'smtp_host', 'smtp_port', 'smtp_user', 'smtp_password',
-                   'smtp_from', 'invoice_recipient', 'company_name', 'company_vat', 'company_address']
+                   'smtp_from', 'invoice_recipient', 'mistral_api_key', 'company_name', 'company_vat', 'company_address']
     for field in text_fields:
         value = request.form.get(field, '')
         set_setting(field, value)

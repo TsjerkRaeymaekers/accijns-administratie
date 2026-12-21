@@ -41,6 +41,13 @@
             <textarea name="company_address" rows="2">{{ settings.company_address or '' }}</textarea>
         </div>
         
+        <h3 style="color: #2c3e50; margin-top: 30px;">AI Invoice Extraction (Mistral AI)</h3>
+        <div class="form-group">
+            <label>Mistral API Key</label>
+            <input type="password" name="mistral_api_key" value="{{ settings.mistral_api_key or '' }}" placeholder="Get from console.mistral.ai">
+            <p style="color: #7f8c8d; font-size: 12px; margin-top: 5px;">Used to extract line items from uploaded invoices automatically</p>
+        </div>
+        
         <h3 style="color: #2c3e50; margin-top: 30px;">Email / SMTP (for sending invoices)</h3>
         <div class="form-group">
             <label>SMTP Host</label>
