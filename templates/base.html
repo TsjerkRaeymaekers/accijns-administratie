@@ -47,11 +47,11 @@
         
         /* Hamburger menu */
         .hamburger { display: none; background: none; border: none; color: var(--header-text); font-size: 24px; cursor: pointer; padding: 5px 10px; }
-        nav { display: flex; flex-wrap: wrap; gap: 2px; }
-        nav a { color: var(--header-text); text-decoration: none; padding: 6px 10px; border-radius: 4px; font-size: 13px; }
+        nav { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+        nav a { color: var(--header-text); text-decoration: none; padding: 6px 10px; border-radius: 4px; font-size: 13px; line-height: 1.4; display: inline-block; }
         nav a:hover { background: rgba(255,255,255,0.1); }
-        nav .nav-group { position: relative; }
-        nav .nav-group > a { cursor: pointer; }
+        nav .nav-group { position: relative; display: inline-flex; align-items: center; }
+        nav .nav-group > a { cursor: pointer; display: inline-flex; align-items: center; }
         nav .nav-dropdown { display: none; position: absolute; top: 100%; left: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 4px; min-width: 180px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 200; }
         nav .nav-group:hover .nav-dropdown { display: block; }
         nav .nav-dropdown a { display: block; color: var(--text); padding: 10px 15px; border-radius: 0; }
@@ -60,9 +60,11 @@
         /* Mobile menu */
         @media (max-width: 768px) {
             .hamburger { display: block; }
-            nav { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--header-bg); flex-direction: column; padding: 10px; }
+            nav { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--header-bg); flex-direction: column; padding: 10px; align-items: stretch; }
             nav.open { display: flex; }
-            nav a { padding: 12px 15px; font-size: 14px; }
+            nav a { padding: 12px 15px; font-size: 14px; display: block; }
+            nav .nav-group { display: block; }
+            nav .nav-group > a { display: block; }
             nav .nav-dropdown { position: static; display: block; background: rgba(0,0,0,0.2); box-shadow: none; border: none; }
             nav .nav-group > a::after { content: " ▼"; font-size: 10px; }
             header .container { flex-wrap: wrap; }
