@@ -87,6 +87,16 @@ def get_db():
     return conn
 
 
+def safe_float(value, default=None):
+    """Safely convert a value to float, returning default if empty/invalid."""
+    if value is None or value == '':
+        return default
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return default
+
+
 def init_db():
     conn = get_db()
     c = conn.cursor()
@@ -790,7 +800,7 @@ def equipment():
 def add_equipment():
     name = request.form['name']
     equipment_type = request.form['equipment_type']
-    capacity_l = float(request.form.get('capacity_l', 0)) or None
+    capacity_l = safe_float(request.form.get('capacity_l'))
     serial_number = request.form.get('serial_number', '')
     purchase_date = request.form.get('purchase_date', '')
     
@@ -910,8 +920,8 @@ def add_ingredient():
     name = request.form['name']
     category = request.form['category']
     unit = request.form['unit']
-    quantity = float(request.form.get('quantity', 0))
-    min_stock = float(request.form.get('min_stock', 10))
+    quantity = safe_float(request.form.get('quantity'), 0)
+    min_stock = safe_float(request.form.get('min_stock'), 10)
     
     conn = get_db()
     conn.execute(
@@ -990,7 +1000,7 @@ def delete_beer_type_ingredient(beer_type_id, link_id):
 def add_beer_type():
     name = request.form['name']
     plato_degrees = float(request.form['plato_degrees'])
-    brewing_yield = float(request.form.get('brewing_yield', 0)) or None
+    brewing_yield = safe_float(request.form.get('brewing_yield'))
     description = request.form.get('description', '')
     
     conn = get_db()
@@ -1011,7 +1021,7 @@ def add_beer_type():
 def edit_beer_type(beer_type_id):
     name = request.form['name']
     plato_degrees = float(request.form['plato_degrees'])
-    brewing_yield = float(request.form.get('brewing_yield', 0)) or None
+    brewing_yield = safe_float(request.form.get('brewing_yield'))
     description = request.form.get('description', '')
     
     conn = get_db()
@@ -1080,8 +1090,8 @@ def add_batch():
     beer_type_id = int(request.form.get('beer_type_id', 0)) or None
     ac4_number = request.form.get('ac4_number', '')
     volume_hl = float(request.form['volume_hl'])
-    alcohol_percentage = float(request.form.get('alcohol_percentage', 0)) or None
-    plato_degrees = float(request.form.get('plato_degrees', 0)) or None
+    alcohol_percentage = safe_float(request.form.get('alcohol_percentage'))
+    plato_degrees = safe_float(request.form.get('plato_degrees'))
     production_date = request.form['production_date']
     
     if not plato_degrees and alcohol_percentage:
