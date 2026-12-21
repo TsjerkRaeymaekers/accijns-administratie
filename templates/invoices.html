@@ -19,8 +19,9 @@
             <input type="date" name="invoice_date">
         </div>
         <div class="form-group">
-            <label>Invoice File (PDF, image)</label>
-            <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" required>
+            <label>Invoice File (PDF, image, or take photo)</label>
+            <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,image/*" capture="environment" required>
+            <p style="color: #7f8c8d; font-size: 12px; margin-top: 5px;">On mobile: tap to take a photo or choose a file</p>
         </div>
         <button type="submit" class="btn btn-success">Upload Invoice</button>
         <p style="color: #7f8c8d; font-size: 14px; margin-top: 10px;">AI will extract items, prices, batch numbers automatically (coming soon)</p>
