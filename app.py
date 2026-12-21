@@ -1210,13 +1210,21 @@ def add_batch():
                     (qty_needed, ingredient_id)
                 )
                 
-                # Log movement and work register
-                log_movement(ingredient_id=ingredient_id, movement_type='consumption',
-                             quantity=qty_needed, batch_id=batch_id,
-                             notes=f'Basislijst recipe for {batch_number}')
-                log_work_register('consumption', ingredient_id, qty_needed,
-                                  batch_id=batch_id,
-                                  notes=f'Basislijst recipe for {batch_number}')
+                # Log movement (inline, same connection)
+                conn.execute(
+                    '''INSERT INTO inventory_movements 
+                       (ingredient_id, movement_type, quantity, batch_id, notes) 
+                       VALUES (?, 'consumption', ?, ?, ?)''',
+                    (ingredient_id, qty_needed, batch_id, f'Basislijst recipe for {batch_number}')
+                )
+                
+                # Log work register (inline, same connection)
+                conn.execute(
+                    '''INSERT INTO work_register 
+                       (entry_type, ingredient_id, quantity, batch_id, entry_date, notes) 
+                       VALUES ('consumption', ?, ?, ?, ?, ?)''',
+                    (ingredient_id, qty_needed, batch_id, production_date, f'Basislijst recipe for {batch_number}')
+                )
         
         conn.commit()
         flash(f'Batch "{batch_number}" added! Belgian excise: EUR {excise:.2f}', 'success')
@@ -1293,13 +1301,20 @@ def add_finished_good():
     for ingredient_id, qty in extra_ingredients:
         # Deduct from inventory
         conn.execute('UPDATE ingredients SET quantity = quantity - ? WHERE id = ?', (qty, ingredient_id))
-        # Log movement
-        log_movement(ingredient_id=ingredient_id, movement_type='consumption',
-                     quantity=qty, batch_id=batch_id,
-                     notes=f'Packaging for finished good (fg_id={fg_id})')
-        log_work_register('consumption', ingredient_id, qty,
-                          batch_id=batch_id,
-                          notes=f'Packaging material for finished good')
+        # Log movement (inline, same connection)
+        conn.execute(
+            '''INSERT INTO inventory_movements 
+               (ingredient_id, movement_type, quantity, batch_id, notes) 
+               VALUES (?, 'consumption', ?, ?, ?)''',
+            (ingredient_id, qty, batch_id, f'Packaging for finished good (fg_id={fg_id})')
+        )
+        # Log work register (inline, same connection)
+        conn.execute(
+            '''INSERT INTO work_register 
+               (entry_type, ingredient_id, quantity, batch_id, entry_date, notes) 
+               VALUES ('consumption', ?, ?, ?, ?, ?)''',
+            (ingredient_id, qty, batch_id, datetime.now().date().isoformat(), 'Packaging material for finished good')
+        )
     
     conn.commit()
     conn.close()
