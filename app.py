@@ -16,7 +16,9 @@ app = Flask(__name__)
 app.secret_key = 'brewery-secret-key-change-in-production'
 DATABASE = 'brewery.db'
 UPLOAD_FOLDER = 'uploads'
+LOGO_FOLDER = 'static/logo'
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(LOGO_FOLDER, exist_ok=True)
 
 # Belgian excise rates for beer (per official FOD Financiën brochure)
 # Standard rates: accijns + bijzondere accijns
@@ -323,6 +325,33 @@ def init_db():
         )
     ''')
     
+    # App settings (key-value store)
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
+    # Default settings
+    default_settings = {
+        'app_name': 'Brewery Admin (BE)',
+        'theme': 'light',
+        'logo_path': '',
+        'smtp_host': '',
+        'smtp_port': '587',
+        'smtp_user': '',
+        'smtp_password': '',
+        'smtp_from': '',
+        'invoice_recipient': '',
+        'company_name': '',
+        'company_vat': '',
+        'company_address': '',
+    }
+    for key, value in default_settings.items():
+        c.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', (key, value))
+    
     conn.commit()
     conn.close()
 
@@ -401,6 +430,39 @@ def log_work_register(entry_type, ingredient_id, quantity, reference='', invoice
     )
     conn.commit()
     conn.close()
+
+
+def get_setting(key, default=''):
+    conn = get_db()
+    row = conn.execute('SELECT value FROM settings WHERE key = ?', (key,)).fetchone()
+    conn.close()
+    return row['value'] if row else default
+
+
+def set_setting(key, value):
+    conn = get_db()
+    conn.execute(
+        'INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)',
+        (key, value)
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_all_settings():
+    conn = get_db()
+    rows = conn.execute('SELECT key, value FROM settings').fetchall()
+    conn.close()
+    return {row['key']: row['value'] for row in rows}
+
+
+@app.context_processor
+def inject_settings():
+    return {
+        'app_name': get_setting('app_name', 'Brewery Admin'),
+        'theme': get_setting('theme', 'light'),
+        'logo_path': get_setting('logo_path', ''),
+    }
 
 
 @app.route('/')
@@ -1059,6 +1121,40 @@ def excise_calculator():
     alcohol = float(data.get('alcohol_percentage', 0)) or None
     excise, vol_rounded, plato_cat = calculate_belgian_excise(volume_hl, plato, alcohol)
     return jsonify({'excise': excise, 'volume_hl': vol_rounded, 'plato_category': plato_cat})
+
+
+@app.route('/settings')
+def settings_page():
+    settings = get_all_settings()
+    return render_template('settings.html', settings=settings)
+
+
+@app.route('/settings/save', methods=['POST'])
+def save_settings():
+    # Text settings
+    text_fields = ['app_name', 'smtp_host', 'smtp_port', 'smtp_user', 'smtp_password',
+                   'smtp_from', 'invoice_recipient', 'company_name', 'company_vat', 'company_address']
+    for field in text_fields:
+        value = request.form.get(field, '')
+        set_setting(field, value)
+    
+    # Theme
+    theme = request.form.get('theme', 'light')
+    set_setting('theme', theme)
+    
+    # Logo upload
+    if 'logo' in request.files:
+        logo_file = request.files['logo']
+        if logo_file.filename:
+            ext = logo_file.filename.rsplit('.', 1)[-1].lower()
+            if ext in ['png', 'jpg', 'jpeg', 'gif', 'svg']:
+                filename = f'logo.{ext}'
+                filepath = os.path.join(LOGO_FOLDER, filename)
+                logo_file.save(filepath)
+                set_setting('logo_path', f'/static/logo/{filename}')
+    
+    flash('Settings saved!', 'success')
+    return redirect(url_for('settings_page'))
 
 
 if __name__ == '__main__':
