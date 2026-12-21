@@ -545,7 +545,7 @@ def inject_settings():
 @app.route('/')
 def index():
     conn = get_db()
-    batches = conn.execute('SELECT * FROM batches ORDER BY production_date DESC').fetchall()
+    batches = [dict(row) for row in conn.execute('SELECT * FROM batches ORDER BY production_date DESC').fetchall()]
     ingredients = conn.execute('SELECT * FROM ingredients ORDER BY name').fetchall()
     finished = conn.execute('''
         SELECT fg.*, b.beer_name, b.batch_number 
@@ -730,7 +730,7 @@ def add_ingredient():
 @app.route('/beer-types')
 def beer_types():
     conn = get_db()
-    types = conn.execute('SELECT * FROM beer_types ORDER BY name').fetchall()
+    types = [dict(row) for row in conn.execute('SELECT * FROM beer_types ORDER BY name').fetchall()]
     for bt in types:
         bt_ingredients = conn.execute('''
             SELECT bti.*, i.name as ingredient_name, i.unit
@@ -738,8 +738,8 @@ def beer_types():
             JOIN ingredients i ON bti.ingredient_id = i.id
             WHERE bti.beer_type_id = ?
         ''', (bt['id'],)).fetchall()
-        bt['ingredients'] = bt_ingredients
-    ingredients_list = conn.execute('SELECT id, name, unit FROM ingredients ORDER BY name').fetchall()
+        bt['ingredients'] = [dict(row) for row in bt_ingredients]
+    ingredients_list = [dict(row) for row in conn.execute('SELECT id, name, unit FROM ingredients ORDER BY name').fetchall()]
     conn.close()
     return render_template('beer_types.html', beer_types=types, ingredients_list=ingredients_list)
 
@@ -807,12 +807,12 @@ def add_beer_type():
 @app.route('/batches')
 def batches():
     conn = get_db()
-    items = conn.execute('''
+    items = [dict(row) for row in conn.execute('''
         SELECT b.*, bt.name as beer_type_name
         FROM batches b
         LEFT JOIN beer_types bt ON b.beer_type_id = bt.id
         ORDER BY b.production_date DESC
-    ''').fetchall()
+    ''').fetchall()]
     # Pre-calculate excise for each batch
     for b in items:
         plato = b['plato_degrees'] or convert_alcohol_to_plato(b['alcohol_percentage'])
