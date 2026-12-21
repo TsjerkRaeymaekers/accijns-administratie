@@ -38,6 +38,7 @@
                 <th>Date</th>
                 <th>Status</th>
                 <th>Uploaded</th>
+                <th class="no-print">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -48,6 +49,13 @@
                 <td>{{ inv.invoice_date or '-' }}</td>
                 <td><span class="badge badge-{{ inv.status }}">{{ inv.status }}</span></td>
                 <td>{{ inv.created_at }}</td>
+                <td class="no-print">
+                    {% if inv.status == 'pending' %}
+                    <form method="POST" action="{{ url_for('extract_invoice', invoice_id=inv.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-sm">🤖 Extract with AI</button>
+                    </form>
+                    {% endif %}
+                </td>
             </tr>
             {% endfor %}
         </tbody>

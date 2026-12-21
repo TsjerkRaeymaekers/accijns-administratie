@@ -6,6 +6,12 @@ import os
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 
+try:
+    from mistralai import Mistral
+    MISTRAL_AVAILABLE = True
+except ImportError:
+    MISTRAL_AVAILABLE = False
+
 app = Flask(__name__)
 app.secret_key = 'brewery-secret-key-change-in-production'
 DATABASE = 'brewery.db'
@@ -877,6 +883,171 @@ def upload_invoice():
     except sqlite3.IntegrityError:
         flash(f'Invoice number "{invoice_number}" already exists!', 'error')
     conn.close()
+    return redirect(url_for('invoices'))
+
+
+def extract_invoice_with_ai(filepath):
+    """Use Mistral AI to extract line items from an invoice document.
+    Returns a list of extracted items with description, quantity, unit_price.
+    """
+    if not MISTRAL_AVAILABLE:
+        return None, 'Mistral AI SDK not installed'
+    
+    api_key = os.environ.get('MISTRAL_API_KEY')
+    if not api_key:
+        return None, 'MISTRAL_API_KEY environment variable not set'
+    
+    try:
+        client = Mistral(api_key=api_key)
+        
+        # Upload the file
+        with open(filepath, 'rb') as f:
+            uploaded_file = client.files.upload(
+                file={
+                    "file_name": os.path.basename(filepath),
+                    "content": f.read(),
+                },
+                purpose='ocr'
+            )
+        
+        # Get signed URL for the file
+        signed_url = client.files.get_signed_url(file_id=uploaded_file.id)
+        
+        # Process with Mistral OCR / document AI
+        ocr_response = client.ocr.process(
+            model="mistral-ocr-latest",
+            document={
+                "type": "document_url",
+                "document_url": signed_url.url
+            }
+        )
+        
+        # Extract text from OCR response
+        text_content = ""
+        for page in ocr_response.pages:
+            text_content += page.markdown + "\n"
+        
+        # Use chat completion to extract structured data
+        chat_response = client.chat.complete(
+            model="mistral-small-latest",
+            messages=[
+                {
+                    "role": "system",
+                    "content": """You are an invoice data extraction assistant for a brewery.
+                    Extract line items from the invoice text. For each item, provide:
+                    - description: the item name/description
+                    - quantity: the numeric quantity
+                    - unit: the unit (kg, g, l, pcs, etc.)
+                    - unit_price: the price per unit (if available)
+                    
+                    Return a JSON array of objects with these fields.
+                    Only extract actual line items, not totals or headers."""
+                },
+                {
+                    "role": "user",
+                    "content": f"Extract line items from this invoice:\n\n{text_content}"
+                }
+            ],
+            response_format={"type": "json_object"}
+        )
+        
+        import json
+        result = json.loads(chat_response.choices[0].message.content)
+        items = result.get('items', result.get('line_items', []))
+        return items, None
+        
+    except Exception as e:
+        return None, str(e)
+
+
+@app.route('/invoices/<int:invoice_id>/extract', methods=['POST'])
+def extract_invoice(invoice_id):
+    conn = get_db()
+    invoice = conn.execute('SELECT * FROM invoices WHERE id = ?', (invoice_id,)).fetchone()
+    
+    if not invoice:
+        conn.close()
+        flash('Invoice not found', 'error')
+        return redirect(url_for('invoices'))
+    
+    filepath = invoice['file_path']
+    if not os.path.exists(filepath):
+        conn.close()
+        flash('Invoice file not found', 'error')
+        return redirect(url_for('invoices'))
+    
+    items, error = extract_invoice_with_ai(filepath)
+    
+    if error:
+        conn.close()
+        flash(f'AI extraction failed: {error}', 'error')
+        return redirect(url_for('invoices'))
+    
+    if not items:
+        conn.close()
+        flash('No items extracted from invoice', 'error')
+        return redirect(url_for('invoices'))
+    
+    # Process extracted items
+    extracted_count = 0
+    for item in items:
+        description = item.get('description', '')
+        quantity = float(item.get('quantity', 0))
+        unit = item.get('unit', 'kg')
+        unit_price = float(item.get('unit_price', 0))
+        
+        if not description or quantity <= 0:
+            continue
+        
+        # Try to find matching ingredient
+        ingredient = conn.execute(
+            'SELECT * FROM ingredients WHERE LOWER(name) LIKE ?',
+            (f'%{description.lower()}%',)
+        ).fetchone()
+        
+        if ingredient:
+            ingredient_id = ingredient['id']
+            # Update stock
+            conn.execute(
+                'UPDATE ingredients SET quantity = quantity + ? WHERE id = ?',
+                (quantity, ingredient_id)
+            )
+        else:
+            # Create new ingredient
+            cursor = conn.execute(
+                'INSERT INTO ingredients (name, category, unit, quantity) VALUES (?, ?, ?, ?)',
+                (description, 'other', unit, quantity)
+            )
+            ingredient_id = cursor.lastrowid
+        
+        # Create invoice item
+        total_price = quantity * unit_price
+        conn.execute(
+            '''INSERT INTO invoice_items 
+               (invoice_id, description, quantity, unit_price, total_price, ingredient_id)
+               VALUES (?, ?, ?, ?, ?, ?)''',
+            (invoice_id, description, quantity, unit_price, total_price, ingredient_id)
+        )
+        
+        # Log movement and work register
+        log_movement(ingredient_id=ingredient_id, movement_type='purchase',
+                     quantity=quantity, invoice_number=invoice['invoice_number'],
+                     notes=f'AI extracted from invoice')
+        log_work_register('purchase', ingredient_id, quantity,
+                          invoice_number=invoice['invoice_number'],
+                          notes='AI extracted from invoice')
+        
+        extracted_count += 1
+    
+    # Update invoice status
+    conn.execute(
+        'UPDATE invoices SET status = ? WHERE id = ?',
+        ('processed', invoice_id)
+    )
+    conn.commit()
+    conn.close()
+    
+    flash(f'AI extracted {extracted_count} items from invoice!', 'success')
     return redirect(url_for('invoices'))
 
 

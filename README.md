@@ -31,7 +31,25 @@ This app implements the three documents required by FOD Financiën for each tax 
 - **Finished goods inventory**: Bottles (33cl, 75cl) and barrels (20l, 30l) linked to batches
 - **Work register**: Automatic logging of purchases and consumption
 - **Invoice management**: Upload invoices for raw materials
+- **AI invoice extraction**: Automatically extract line items from invoices using Mistral AI
 - **Dashboard**: Overview with Belgian excise calculator
+
+## AI Invoice Extraction
+
+To enable AI extraction of invoice line items:
+
+1. Get a Mistral AI API key from https://console.mistral.ai
+2. Set the environment variable:
+   ```bash
+   export MISTRAL_API_KEY="your-api-key"
+   ```
+3. Upload an invoice, then click **🤖 Extract with AI** on the Invoices page
+
+The AI will:
+- Read the invoice document (PDF, image)
+- Extract line items (description, quantity, unit price)
+- Match items to existing ingredients or create new ones
+- Update stock and work register automatically
 
 ## Setup
 
