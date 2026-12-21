@@ -498,6 +498,10 @@ TRANSLATIONS_NL = {
     'Reports': 'Rapporten',
     'Basislijst Report': 'Basislijst Rapport',
     'Print Report': 'Rapport afdrukken',
+    'Auto from beer type': 'Automatisch van biertype',
+    'Ingredients will be auto-deducted from recipe': 'Ingrediënten worden automatisch afgeschreven volgens recept',
+    'Extra Raw Materials (packaging)': 'Extra grondstoffen (verpakking)',
+    'Bottles, crown caps, extra yeast, sugar, etc. — deducted from inventory': 'Flessen, kroonsloten, extra gist, suiker, etc. — afgeschreven van voorraad',
     'Are you sure?': 'Weet je het zeker?',
     'Upload': 'Uploaden',
     'Print': 'Afdrukken',
@@ -1088,26 +1092,65 @@ def add_batch():
     batch_number = request.form['batch_number']
     beer_name = request.form['beer_name']
     beer_type_id = int(request.form.get('beer_type_id', 0)) or None
-    ac4_number = request.form.get('ac4_number', '')
     volume_hl = float(request.form['volume_hl'])
     alcohol_percentage = safe_float(request.form.get('alcohol_percentage'))
     plato_degrees = safe_float(request.form.get('plato_degrees'))
     production_date = request.form['production_date']
+    
+    # Auto-fill Plato from beer type if not provided
+    conn = get_db()
+    if beer_type_id and not plato_degrees:
+        bt = conn.execute('SELECT plato_degrees FROM beer_types WHERE id = ?', (beer_type_id,)).fetchone()
+        if bt:
+            plato_degrees = bt['plato_degrees']
     
     if not plato_degrees and alcohol_percentage:
         plato_degrees = convert_alcohol_to_plato(alcohol_percentage)
     
     excise, _, _ = calculate_belgian_excise(volume_hl, plato_degrees, alcohol_percentage)
     
-    conn = get_db()
     try:
         cursor = conn.execute(
             '''INSERT INTO batches 
-               (batch_number, beer_name, beer_type_id, ac4_number, volume_hl, alcohol_percentage, plato_degrees, production_date) 
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
-            (batch_number, beer_name, beer_type_id, ac4_number, volume_hl, alcohol_percentage, plato_degrees, production_date)
+               (batch_number, beer_name, beer_type_id, volume_hl, alcohol_percentage, plato_degrees, production_date) 
+               VALUES (?, ?, ?, ?, ?, ?, ?)''',
+            (batch_number, beer_name, beer_type_id, volume_hl, alcohol_percentage, plato_degrees, production_date)
         )
         batch_id = cursor.lastrowid
+        
+        # Auto-deduct ingredients from basislijst recipe
+        if beer_type_id:
+            recipe = conn.execute('''
+                SELECT bti.ingredient_id, bti.quantity_per_hl, i.name, i.unit, i.quantity as current_stock
+                FROM beer_type_ingredients bti
+                JOIN ingredients i ON bti.ingredient_id = i.id
+                WHERE bti.beer_type_id = ?
+            ''', (beer_type_id,)).fetchall()
+            
+            for recipe_item in recipe:
+                qty_needed = recipe_item['quantity_per_hl'] * volume_hl
+                ingredient_id = recipe_item['ingredient_id']
+                
+                # Record batch ingredient usage
+                conn.execute(
+                    'INSERT INTO batch_ingredients (batch_id, ingredient_id, quantity_used) VALUES (?, ?, ?)',
+                    (batch_id, ingredient_id, qty_needed)
+                )
+                
+                # Deduct from inventory
+                conn.execute(
+                    'UPDATE ingredients SET quantity = quantity - ? WHERE id = ?',
+                    (qty_needed, ingredient_id)
+                )
+                
+                # Log movement and work register
+                log_movement(ingredient_id=ingredient_id, movement_type='consumption',
+                             quantity=qty_needed, batch_id=batch_id,
+                             notes=f'Basislijst recipe for {batch_number}')
+                log_work_register('consumption', ingredient_id, qty_needed,
+                                  batch_id=batch_id,
+                                  notes=f'Basislijst recipe for {batch_number}')
+        
         conn.commit()
         flash(f'Batch "{batch_number}" added! Belgian excise: EUR {excise:.2f}', 'success')
     except sqlite3.IntegrityError:
@@ -1139,16 +1182,18 @@ def add_batch_equipment(batch_id):
 def finished_goods():
     conn = get_db()
     items = conn.execute('''
-        SELECT fg.*, b.beer_name, b.batch_number, b.ac4_number
+        SELECT fg.*, b.beer_name, b.batch_number, b.ac4_number, b.plato_degrees
         FROM finished_goods fg
         JOIN batches b ON fg.batch_id = b.id
         ORDER BY fg.created_at DESC
     ''').fetchall()
-    batches_list = conn.execute('SELECT id, batch_number, beer_name FROM batches ORDER BY batch_number DESC').fetchall()
+    batches_list = conn.execute('SELECT id, batch_number, beer_name, plato_degrees FROM batches ORDER BY batch_number DESC').fetchall()
+    ingredients_list = conn.execute('SELECT id, name, unit, quantity FROM ingredients ORDER BY name').fetchall()
     conn.close()
     return render_template('finished.html', 
                            finished_goods=items,
                            batches=batches_list,
+                           ingredients_list=ingredients_list,
                            packaging_types=PACKAGING_TYPES)
 
 
@@ -1165,15 +1210,39 @@ def add_finished_good():
         (batch_id, packaging_type, quantity, ac4_number)
     )
     fg_id = cursor.lastrowid
+    
+    batch = conn.execute('SELECT batch_number, plato_degrees, beer_name FROM batches WHERE id = ?', (batch_id,)).fetchone()
+    
+    # Process extra raw materials from form (ingredient_X_quantity_Y pattern)
+    extra_ingredients = []
+    for key in request.form:
+        if key.startswith('extra_ingredient_'):
+            ingredient_id = int(key.replace('extra_ingredient_', ''))
+            qty_key = f'extra_qty_{ingredient_id}'
+            qty = safe_float(request.form.get(qty_key))
+            if qty and qty > 0:
+                extra_ingredients.append((ingredient_id, qty))
+    
+    for ingredient_id, qty in extra_ingredients:
+        # Deduct from inventory
+        conn.execute('UPDATE ingredients SET quantity = quantity - ? WHERE id = ?', (qty, ingredient_id))
+        # Log movement
+        log_movement(ingredient_id=ingredient_id, movement_type='consumption',
+                     quantity=qty, batch_id=batch_id,
+                     notes=f'Packaging for finished good (fg_id={fg_id})')
+        log_work_register('consumption', ingredient_id, qty,
+                          batch_id=batch_id,
+                          notes=f'Packaging material for finished good')
+    
     conn.commit()
-    batch = conn.execute('SELECT batch_number FROM batches WHERE id = ?', (batch_id,)).fetchone()
     conn.close()
     
     log_movement(finished_good_id=fg_id, movement_type='production', quantity=quantity,
                  batch_id=batch_id, notes=f'Produced {packaging_type}')
     
     pkg_name = PACKAGING_TYPES.get(packaging_type, {}).get('name', packaging_type)
-    flash(f'Added {quantity}x {pkg_name} for batch {batch["batch_number"]}', 'success')
+    plato = batch['plato_degrees'] or '-'
+    flash(f'Added {quantity}x {pkg_name} for batch {batch["batch_number"]} ({plato}° Plato)', 'success')
     return redirect(url_for('finished_goods'))
 
 
