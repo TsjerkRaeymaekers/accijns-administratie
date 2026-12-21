@@ -1,53 +1,53 @@
 {% extends "base.html" %}
 
-{% block title %}Losses - Brewery Admin{% endblock %}
+{% block title %}{{ 'Losses'|t }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h2>Register Loss / Damage</h2>
+    <h2>{{ 'Register Loss / Damage'|t }}</h2>
     <form method="POST" action="{{ url_for('add_loss') }}">
         <div class="form-group">
-            <label>Loss Date</label>
+            <label>{{ 'Loss Date'|t }}</label>
             <input type="date" name="loss_date" required>
         </div>
         <div class="form-group">
-            <label>Reason</label>
+            <label>{{ 'Reason'|t }}</label>
             <select name="reason" required>
-                <option value="breakage">Breakage</option>
-                <option value="spillage">Spillage</option>
-                <option value="contamination">Contamination</option>
-                <option value="expired">Expired</option>
-                <option value="other">Other</option>
+                <option value="breakage">{{ 'Breakage'|t }}</option>
+                <option value="spillage">{{ 'Spillage'|t }}</option>
+                <option value="contamination">{{ 'Contamination'|t }}</option>
+                <option value="expired">{{ 'Expired'|t }}</option>
+                <option value="other">{{ 'Other'|t }}</option>
             </select>
         </div>
         <div class="form-group">
-            <label>Quantity</label>
+            <label>{{ 'Quantity'|t }}</label>
             <input type="number" name="quantity" step="0.01" required placeholder="e.g. 5.5">
         </div>
         <div class="form-group">
-            <label>Reported By</label>
-            <input type="text" name="reported_by" placeholder="Your name">
+            <label>{{ 'Reported By'|t }}</label>
+            <input type="text" name="reported_by" placeholder="{{ 'Your name'|t }}">
         </div>
         <div class="form-group">
-            <label>Notes</label>
-            <textarea name="notes" rows="2" placeholder="Additional details"></textarea>
+            <label>{{ 'Notes'|t }}</label>
+            <textarea name="notes" rows="2" placeholder="{{ 'Additional details'|t }}"></textarea>
         </div>
-        <button type="submit" class="btn btn-success">Register Loss</button>
+        <button type="submit" class="btn btn-success">{{ 'Register Loss'|t }}</button>
     </form>
 </div>
 
 <div class="card">
-    <h2>Loss Register</h2>
+    <h2>{{ 'Loss Register'|t }}</h2>
     {% if losses %}
     <table>
         <thead>
             <tr>
-                <th>Date</th>
-                <th>Item</th>
-                <th>Quantity</th>
-                <th>Reason</th>
-                <th>Reported By</th>
-                <th>Notes</th>
+                <th>{{ 'Date'|t }}</th>
+                <th>{{ 'Item'|t }}</th>
+                <th>{{ 'Quantity'|t }}</th>
+                <th>{{ 'Reason'|t }}</th>
+                <th>{{ 'Reported By'|t }}</th>
+                <th>{{ 'Notes'|t }}</th>
             </tr>
         </thead>
         <tbody>
@@ -56,7 +56,7 @@
                 <td>{{ loss.loss_date }}</td>
                 <td>{{ loss.ingredient_name or (loss.packaging_type ~ ' (' ~ loss.batch_number ~ ')') or '-' }}</td>
                 <td>{{ loss.quantity }}</td>
-                <td><span class="badge badge-loss">{{ loss.reason }}</span></td>
+                <td><span class="badge badge-loss">{{ loss.reason|title }}</span></td>
                 <td>{{ loss.reported_by or '-' }}</td>
                 <td>{{ loss.notes or '-' }}</td>
             </tr>
@@ -64,7 +64,7 @@
         </tbody>
     </table>
     {% else %}
-    <p style="color: #7f8c8d;">No losses registered.</p>
+    <p style="color: var(--text-muted);">{{ 'No losses registered'|t }}.</p>
     {% endif %}
 </div>
 {% endblock %}

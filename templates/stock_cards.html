@@ -1,44 +1,44 @@
 {% extends "base.html" %}
 
-{% block title %}Stock Cards - Brewery Admin{% endblock %}
+{% block title %}{{ 'Stock Cards'|t }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="no-print" style="margin-bottom: 20px;">
-    <button class="btn" onclick="window.print()">🖨️ Print Stock Cards</button>
+    <button class="btn" onclick="window.print()">🖨️ {{ 'Print Stock Cards'|t }}</button>
 </div>
 
 <div class="card">
     <div class="report-header">
-        <h1>Voorraadfiche Grondstoffen</h1>
-        <p>Raw Materials Stock Card</p>
+        <h1>{{ 'Voorraadfiche Grondstoffen'|t }}</h1>
+        <p>{{ 'Raw Materials Stock Card'|t }}</p>
     </div>
     {% if ingredients %}
     <table>
         <thead>
             <tr>
-                <th>Raw Material</th>
-                <th>Category</th>
-                <th>Current Stock</th>
-                <th>Unit</th>
-                <th>Min Stock</th>
-                <th>Status</th>
+                <th>{{ 'Raw Material'|t }}</th>
+                <th>{{ 'Category'|t }}</th>
+                <th>{{ 'Current Stock'|t }}</th>
+                <th>{{ 'Unit'|t }}</th>
+                <th>{{ 'Min Stock'|t }}</th>
+                <th>{{ 'Status'|t }}</th>
             </tr>
         </thead>
         <tbody>
             {% for item in ingredients %}
             <tr>
                 <td>{{ item.name }}</td>
-                <td>{{ item.category }}</td>
+                <td>{{ item.category|title }}</td>
                 <td><strong>{{ item.quantity }}</strong></td>
                 <td>{{ item.unit }}</td>
                 <td>{{ item.min_stock }}</td>
                 <td>
                     {% if item.quantity <= 0 %}
-                    <span class="badge badge-out">Out of stock</span>
+                    <span class="badge badge-out">{{ 'Out of stock'|t }}</span>
                     {% elif item.quantity < item.min_stock %}
-                    <span class="badge badge-low">Low stock</span>
+                    <span class="badge badge-low">{{ 'Low stock'|t }}</span>
                     {% else %}
-                    <span class="badge badge-active">OK</span>
+                    <span class="badge badge-active">{{ 'OK'|t }}</span>
                     {% endif %}
                 </td>
             </tr>
@@ -46,25 +46,25 @@
         </tbody>
     </table>
     {% else %}
-    <p style="color: #7f8c8d;">No raw materials registered.</p>
+    <p style="color: var(--text-muted);">{{ 'No raw materials registered'|t }}.</p>
     {% endif %}
 </div>
 
 <div class="card">
     <div class="report-header">
-        <h1>Voorraadfiche Afgewerkte Producten</h1>
-        <p>Finished Products Stock Card</p>
+        <h1>{{ 'Voorraadfiche Afgewerkte Producten'|t }}</h1>
+        <p>{{ 'Finished Products Stock Card'|t }}</p>
     </div>
     {% if finished_goods %}
     <table>
         <thead>
             <tr>
-                <th>Batch</th>
-                <th>Beer</th>
-                <th>AC4 #</th>
-                <th>Packaging</th>
-                <th>Quantity</th>
-                <th>Date</th>
+                <th>{{ 'Batch'|t }}</th>
+                <th>{{ 'Beer Name'|t }}</th>
+                <th>{{ 'AC4 Number'|t }}</th>
+                <th>{{ 'Packaging'|t }}</th>
+                <th>{{ 'Quantity'|t }}</th>
+                <th>{{ 'Date'|t }}</th>
             </tr>
         </thead>
         <tbody>
@@ -81,7 +81,7 @@
         </tbody>
     </table>
     {% else %}
-    <p style="color: #7f8c8d;">No finished products registered.</p>
+    <p style="color: var(--text-muted);">{{ 'No finished products registered'|t }}.</p>
     {% endif %}
 </div>
 {% endblock %}

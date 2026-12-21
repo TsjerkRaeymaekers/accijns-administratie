@@ -1,80 +1,80 @@
 {% extends "base.html" %}
 
-{% block title %}Fermenters - Brewery Admin{% endblock %}
+{% block title %}{{ 'Fermenters'|t }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h2>Log Fermenter Transfer</h2>
+    <h2>{{ 'Log Fermenter Transfer'|t }}</h2>
     <form method="POST" action="{{ url_for('add_fermenter_transfer') }}">
         <div class="form-group">
-            <label>Batch</label>
+            <label>{{ 'Batch'|t }}</label>
             <select name="batch_id" required>
-                <option value="">Select batch...</option>
+                <option value="">{{ 'Select batch'|t }}...</option>
                 {% for batch in batches %}
                 <option value="{{ batch.id }}">{{ batch.batch_number }} - {{ batch.beer_name }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label>Transfer Type</label>
+            <label>{{ 'Transfer Type'|t }}</label>
             <select name="transfer_type" required>
-                <option value="fill">Fill (new beer into fermenter)</option>
-                <option value="transfer">Transfer (between fermenters)</option>
-                <option value="drain">Drain (to packaging)</option>
+                <option value="fill">{{ 'Fill (new beer into fermenter)'|t }}</option>
+                <option value="transfer">{{ 'Transfer (between fermenters)'|t }}</option>
+                <option value="drain">{{ 'Drain (to packaging)'|t }}</option>
             </select>
         </div>
         <div class="form-group">
-            <label>From Fermenter (for transfers)</label>
+            <label>{{ 'From Fermenter (for transfers)'|t }}</label>
             <select name="from_equipment_id">
-                <option value="">None (fill or drain)</option>
+                <option value="">{{ 'None (fill or drain)'|t }}</option>
                 {% for f in fermenters_list %}
                 <option value="{{ f.id }}">{{ f.name }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label>To Fermenter</label>
+            <label>{{ 'To Fermenter'|t }}</label>
             <select name="to_equipment_id" required>
-                <option value="">Select fermenter...</option>
+                <option value="">{{ 'Select fermenter'|t }}...</option>
                 {% for f in fermenters_list %}
                 <option value="{{ f.id }}">{{ f.name }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label>Volume (liters)</label>
+            <label>{{ 'Volume (liters)'|t }}</label>
             <input type="number" name="volume_l" step="0.1" required placeholder="e.g. 1500">
         </div>
         <div class="form-group">
-            <label>Transfer Date</label>
+            <label>{{ 'Transfer Date'|t }}</label>
             <input type="date" name="transfer_date" required>
         </div>
         <div class="form-group">
-            <label>Notes</label>
-            <input type="text" name="notes" placeholder="Optional notes">
+            <label>{{ 'Notes'|t }}</label>
+            <input type="text" name="notes" placeholder="{{ 'Optional'|t }}">
         </div>
-        <button type="submit" class="btn btn-success">Log Transfer</button>
+        <button type="submit" class="btn btn-success">{{ 'Log Transfer'|t }}</button>
     </form>
 </div>
 
 <div class="card">
-    <h2>Fermenter Status</h2>
+    <h2>{{ 'Fermenter Status'|t }}</h2>
     {% if fermenter_status %}
     <table>
         <thead>
             <tr>
-                <th>Fermenter</th>
-                <th>Capacity</th>
-                <th>Current Volume</th>
-                <th>Fill %</th>
-                <th>Current Batch</th>
+                <th>{{ 'Fermenter'|t }}</th>
+                <th>{{ 'Capacity'|t }}</th>
+                <th>{{ 'Current Volume'|t }}</th>
+                <th>{{ 'Fill %'|t }}</th>
+                <th>{{ 'Current Batch'|t }}</th>
             </tr>
         </thead>
         <tbody>
             {% for fs in fermenter_status %}
             <tr>
                 <td><strong>{{ fs.equipment.name }}</strong></td>
-                <td>{{ fs.capacity_l }} L{% if fs.capacity_l %}{% endif %}</td>
+                <td>{{ fs.capacity_l }} L</td>
                 <td>{{ fs.current_volume_l }} L</td>
                 <td>
                     {% if fs.capacity_l and fs.capacity_l > 0 %}
@@ -87,7 +87,7 @@
                     {% if fs.current_batch %}
                         {{ fs.current_batch.batch_number }} ({{ fs.current_batch.beer_name }})
                     {% else %}
-                        <span style="color: #7f8c8d;">Empty</span>
+                        <span style="color: var(--text-muted);">{{ 'Empty'|t }}</span>
                     {% endif %}
                 </td>
             </tr>
@@ -95,30 +95,30 @@
         </tbody>
     </table>
     {% else %}
-    <p style="color: #7f8c8d;">No fermenters registered. <a href="{{ url_for('equipment') }}">Add equipment first.</a></p>
+    <p style="color: var(--text-muted);">{{ 'No fermenters registered'|t }}. <a href="{{ url_for('equipment') }}">{{ 'Add equipment'|t }}.</a></p>
     {% endif %}
 </div>
 
 <div class="card">
-    <h2>Recent Transfers</h2>
+    <h2>{{ 'Recent Transfers'|t }}</h2>
     {% if recent_transfers %}
     <table>
         <thead>
             <tr>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Batch</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Volume</th>
-                <th>Notes</th>
+                <th>{{ 'Date'|t }}</th>
+                <th>{{ 'Type'|t }}</th>
+                <th>{{ 'Batch'|t }}</th>
+                <th>{{ 'From'|t }}</th>
+                <th>{{ 'To'|t }}</th>
+                <th>{{ 'Volume'|t }}</th>
+                <th>{{ 'Notes'|t }}</th>
             </tr>
         </thead>
         <tbody>
             {% for ft in recent_transfers %}
             <tr>
                 <td>{{ ft.transfer_date }}</td>
-                <td><span class="badge badge-{{ ft.transfer_type }}">{{ ft.transfer_type }}</span></td>
+                <td><span class="badge badge-{{ ft.transfer_type }}">{{ ft.transfer_type|title }}</span></td>
                 <td>{{ ft.batch_number }}</td>
                 <td>{{ ft.from_name or '-' }}</td>
                 <td>{{ ft.to_name }}</td>
@@ -129,7 +129,7 @@
         </tbody>
     </table>
     {% else %}
-    <p style="color: #7f8c8d;">No transfers logged yet.</p>
+    <p style="color: var(--text-muted);">{{ 'No transfers logged yet'|t }}.</p>
     {% endif %}
 </div>
 {% endblock %}

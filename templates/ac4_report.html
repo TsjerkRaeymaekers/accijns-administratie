@@ -1,30 +1,29 @@
 {% extends "base.html" %}
 
-{% block title %}AC4 Report - Brewery Admin{% endblock %}
+{% block title %}{{ 'AC4 Report'|t }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="no-print" style="margin-bottom: 20px;">
-    <button class="btn" onclick="window.print()">🖨️ Print AC4 Report</button>
+    <button class="btn" onclick="window.print()">🖨️ {{ 'Print AC4 Report'|t }}</button>
 </div>
 
 <div class="card">
     <div class="report-header">
-        <h1>Aangifte ten Verbruik (AC4)</h1>
-        <p>Excise Duty Declaration Report - Belgium</p>
-        <p style="font-size: 14px;">Generated: {{ now }}</p>
+        <h1>{{ 'Aangifte ten Verbruik (AC4)'|t }}</h1>
+        <p>{{ 'Excise Duty Declaration Report - Belgium'|t }}</p>
     </div>
     
     {% if batches %}
     <table>
         <thead>
             <tr>
-                <th>Batch #</th>
-                <th>Beer</th>
-                <th>AC4 #</th>
-                <th>Volume (hl)</th>
-                <th>° Plato</th>
-                <th>Excise (EUR)</th>
-                <th>Production Date</th>
+                <th>{{ 'Batch Number'|t }}</th>
+                <th>{{ 'Beer Name'|t }}</th>
+                <th>{{ 'AC4 Number'|t }}</th>
+                <th>{{ 'Volume (hl)'|t }}</th>
+                <th>° {{ 'Plato'|t }}</th>
+                <th>{{ 'Excise (EUR)'|t }}</th>
+                <th>{{ 'Production Date'|t }}</th>
             </tr>
         </thead>
         <tbody>
@@ -41,21 +40,21 @@
             {% endfor %}
         </tbody>
         <tfoot>
-            <tr style="font-weight: bold; background: #f8f9fa;">
-                <td colspan="5">Total Excise Due</td>
+            <tr style="font-weight: bold; background: var(--table-header);">
+                <td colspan="5">{{ 'Total Excise Due'|t }}</td>
                 <td>EUR {{ "%.2f"|format(total_excise) }}</td>
                 <td></td>
             </tr>
         </tfoot>
     </table>
     {% else %}
-    <p style="color: #7f8c8d;">No batches to report.</p>
+    <p style="color: var(--text-muted);">{{ 'No batches to report'|t }}.</p>
     {% endif %}
     
-    <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #ddd;">
-        <p style="color: #7f8c8d; font-size: 12px;">
-            <strong>Note:</strong> This report is for internal use. The official AC4 declaration must be submitted
-            via the PLDA (PaperLess Douane en Accijnzen) system by Thursday of the week following consumption.
+    <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--border);">
+        <p style="color: var(--text-muted); font-size: 12px;">
+            <strong>{{ 'Note'|t }}:</strong> {{ 'This report is for internal use'|t }}. {{ 'The official AC4 declaration must be submitted'|t }}
+            {{ 'via the PLDA'|t }} ({{ 'PaperLess Douane en Accijnzen'|t }}) {{ 'by Thursday of the week following consumption'|t }}.
         </p>
     </div>
 </div>

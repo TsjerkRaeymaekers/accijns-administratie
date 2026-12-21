@@ -1,32 +1,32 @@
 {% extends "base.html" %}
 
-{% block title %}Work Register - Brewery Admin{% endblock %}
+{% block title %}{{ 'Work Register'|t }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h2>Work Register (Werkregister)</h2>
-    <p style="color: #7f8c8d; font-size: 14px; margin-bottom: 15px;">
-        All purchases and consumption of raw materials. Required for Belgian excise compliance.
+    <h2>{{ 'Work Register (Werkregister)'|t }}</h2>
+    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 15px;">
+        {{ 'All purchases and consumption of raw materials'|t }}. {{ 'Required for Belgian excise compliance'|t }}.
     </p>
     {% if entries %}
     <table>
         <thead>
             <tr>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Ingredient</th>
-                <th>Quantity</th>
-                <th>Reference</th>
-                <th>Invoice #</th>
-                <th>Batch</th>
-                <th>Notes</th>
+                <th>{{ 'Date'|t }}</th>
+                <th>{{ 'Type'|t }}</th>
+                <th>{{ 'Ingredient'|t }}</th>
+                <th>{{ 'Quantity'|t }}</th>
+                <th>{{ 'Reference'|t }}</th>
+                <th>{{ 'Invoice #'|t }}</th>
+                <th>{{ 'Batch'|t }}</th>
+                <th>{{ 'Notes'|t }}</th>
             </tr>
         </thead>
         <tbody>
             {% for entry in entries %}
             <tr>
                 <td>{{ entry.entry_date }}</td>
-                <td><span class="badge badge-{{ entry.entry_type }}">{{ entry.entry_type }}</span></td>
+                <td><span class="badge badge-{{ entry.entry_type }}">{{ entry.entry_type|title }}</span></td>
                 <td>{{ entry.ingredient_name }}</td>
                 <td>{{ entry.quantity }} {{ entry.unit }}</td>
                 <td>{{ entry.reference or '-' }}</td>
@@ -38,7 +38,7 @@
         </tbody>
     </table>
     {% else %}
-    <p style="color: #7f8c8d;">No work register entries yet. They will be created automatically when you add ingredients or batches.</p>
+    <p style="color: var(--text-muted);">{{ 'No work register entries yet'|t }}.</p>
     {% endif %}
 </div>
 {% endblock %}
