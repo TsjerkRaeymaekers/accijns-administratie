@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basislijst Rapport - {{ app_name }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 20px; color: #333; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #2c3e50; padding-bottom: 20px; }
+        .header h1 { color: #2c3e50; font-size: 24px; }
+        .header p { color: #7f8c8d; margin-top: 5px; }
+        .beer-type { margin-bottom: 30px; page-break-inside: avoid; }
+        .beer-type h2 { color: #2c3e50; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 5px; margin-bottom: 10px; }
+        .beer-type .meta { color: #7f8c8d; font-size: 13px; margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #eee; font-size: 13px; }
+        th { background: #f8f9fa; font-weight: 600; color: #2c3e50; }
+        .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; text-align: center; color: #7f8c8d; font-size: 12px; }
+        .no-print { margin-bottom: 20px; }
+        .btn { display: inline-block; padding: 10px 20px; background: #3498db; color: white; text-decoration: none; border-radius: 4px; border: none; cursor: pointer; font-size: 14px; }
+        @media print {
+            .no-print { display: none !important; }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print">
+        <button class="btn" onclick="window.print()">🖨️ Print Report</button>
+        <a href="{{ url_for('beer_types') }}" class="btn" style="background: #95a5a6; margin-left: 10px;">← Back</a>
+    </div>
+    
+    <div class="header">
+        <h1>📋 Basislijst Rapport</h1>
+        <p>Beer Type Base Lists — Belgian Excise Requirements</p>
+        <p>{{ app_name }} | Generated: {{ now }}</p>
+    </div>
+    
+    {% for bt in beer_types %}
+    <div class="beer-type">
+        <h2>{{ bt.name }} <span style="font-size: 14px; color: #7f8c8d;">({{ bt.plato_degrees }}° Plato)</span></h2>
+        <div class="meta">
+            {% if bt.brewing_yield %}Brewing yield: {{ bt.brewing_yield }}% | {% endif %}
+            {{ bt.description or '' }}
+        </div>
+        {% if bt.ingredients %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Raw Material</th>
+                    <th>Quantity per hl</th>
+                    <th>Unit</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ing in bt.ingredients %}
+                <tr>
+                    <td>{{ ing.ingredient_name }}</td>
+                    <td>{{ ing.quantity_per_hl }}</td>
+                    <td>{{ ing.unit }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color: #7f8c8d; font-style: italic;">No ingredients defined in recipe.</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+    
+    <div class="footer">
+        <p>Basislijst report — For Belgian excise compliance (FOD Financiën)</p>
+        <p>This document lists the raw materials required per hectoliter for each beer type.</p>
+    </div>
+</body>
+</html>

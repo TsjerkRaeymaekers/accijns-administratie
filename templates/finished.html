@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Finished'|t }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>{{ 'Add Finished Goods'|t }}</h2>
+    <form method="POST" action="{{ url_for('add_finished_good') }}">
+        <div class="form-group">
+            <label>{{ 'Batch'|t }}</label>
+            <select name="batch_id" required onchange="updateBatchInfo()">
+                <option value="">{{ 'Select batch'|t }}...</option>
+                {% for batch in batches %}
+                <option value="{{ batch.id }}" data-plato="{{ batch.plato_degrees or '' }}">{{ batch.batch_number }} - {{ batch.beer_name }} ({{ batch.plato_degrees or '?' }}° Plato)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>{{ 'Packaging Type'|t }}</label>
+            <select name="packaging_type" required>
+                {% for key, pkg in packaging_types.items() %}
+                <option value="{{ key }}">{{ pkg.name }} ({{ pkg.volume_l }}L)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>{{ 'Quantity'|t }}</label>
+            <input type="number" name="quantity" required min="1" placeholder="e.g. 100">
+        </div>
+        <div class="form-group">
+            <label>{{ 'AC4 Number'|t }} ({{ 'optional'|t }})</label>
+            <input type="text" name="ac4_number" placeholder="e.g. AC4-2024-001">
+        </div>
+        
+        <h3 style="margin-top: 20px; color: var(--text);">{{ 'Extra Raw Materials (packaging)'|t }}</h3>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 10px;">{{ 'Bottles, crown caps, extra yeast, sugar, etc. — deducted from inventory'|t }}</p>
+        {% for ing in ingredients_list %}
+        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 8px;">
+            <span style="flex: 1; font-size: 14px;">{{ ing.name }} <span style="color: var(--text-muted);">({{ ing.quantity }} {{ ing.unit }} in stock)</span></span>
+            <input type="hidden" name="extra_ingredient_{{ ing.id }}" value="{{ ing.id }}">
+            <input type="number" name="extra_qty_{{ ing.id }}" step="0.01" min="0" placeholder="0" style="width: 100px;">
+            <span style="font-size: 12px; color: var(--text-muted);">{{ ing.unit }}</span>
+        </div>
+        {% endfor %}
+        
+        <button type="submit" class="btn btn-success" style="margin-top: 15px;">{{ 'Add Finished Goods'|t }}</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>{{ 'Finished Goods Inventory'|t }}</h2>
+    {% if finished_goods %}
+    <table>
+        <thead>
+            <tr>
+                <th>{{ 'Batch'|t }}</th>
+                <th>{{ 'Beer Name'|t }}</th>
+                <th>° {{ 'Plato'|t }}</th>
+                <th>{{ 'Packaging'|t }}</th>
+                <th>{{ 'Quantity'|t }}</th>
+                <th>{{ 'AC4 Number'|t }}</th>
+                <th>{{ 'Date'|t }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in finished_goods %}
+            <tr>
+                <td>{{ item.batch_number }}</td>
+                <td>{{ item.beer_name }}</td>
+                <td>{{ item.plato_degrees or '-' }}</td>
+                <td>{{ packaging_types[item.packaging_type].name if item.packaging_type in packaging_types else item.packaging_type }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.ac4_number or '-' }}</td>
+                <td>{{ item.created_at }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: var(--text-muted);">{{ 'No finished goods yet'|t }}.</p>
+    {% endif %}
+</div>
+{% endblock %}

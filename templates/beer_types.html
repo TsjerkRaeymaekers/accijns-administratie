@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Beer Types'|t }} (Basislijst) - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>{{ 'Add Beer Type (Basislijst)'|t }}</h2>
+    <form method="POST" action="{{ url_for('add_beer_type') }}">
+        <div class="form-group">
+            <label>{{ 'Beer Name'|t }}</label>
+            <input type="text" name="name" required placeholder="e.g. Tripel">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Degrees Plato'|t }}</label>
+            <input type="number" name="plato_degrees" step="0.1" required placeholder="e.g. 16.5">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Brewing Yield (%)'|t }}</label>
+            <input type="number" name="brewing_yield" step="0.1" placeholder="e.g. 85">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Description'|t }}</label>
+            <textarea name="description" rows="2" placeholder="{{ 'Optional description'|t }}"></textarea>
+        </div>
+        <button type="submit" class="btn btn-success">{{ 'Add'|t }}</button>
+    </form>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h2 style="margin: 0;">{{ 'Beer Type Base Lists (Recepten)'|t }}</h2>
+        <a href="{{ url_for('basislijst_report') }}" class="btn btn-sm" target="_blank">🖨️ {{ 'Print Report'|t }}</a>
+    </div>
+    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 15px;">
+        {{ 'These base lists define the raw materials needed per hectoliter for each beer type'|t }} ({{ 'Belgian excise requirement'|t }}).
+    </p>
+    {% if beer_types %}
+        {% for bt in beer_types %}
+        <div style="border: 1px solid var(--border); border-radius: 4px; padding: 15px; margin-bottom: 15px;">
+            <div style="display: flex; justify-content: space-between; align-items: start;">
+                <h3 style="color: var(--text); margin: 0;">{{ bt.name }} <span class="badge badge-active">{{ bt.plato_degrees }}° Plato</span></h3>
+                <div class="no-print">
+                    <button class="btn btn-sm" onclick="toggleEdit({{ bt.id }})">✏️ {{ 'Edit'|t }}</button>
+                    <form method="POST" action="{{ url_for('delete_beer_type', beer_type_id=bt.id) }}" style="display:inline;" onsubmit="return confirm('{{ 'Are you sure?'|t }}')">
+                        <button type="submit" class="btn btn-sm" style="background: #e74c3c;">🗑️</button>
+                    </form>
+                </div>
+            </div>
+            {% if bt.brewing_yield %}<p style="color: var(--text-muted); font-size: 13px;">{{ 'Brewing yield'|t }}: {{ bt.brewing_yield }}%</p>{% endif %}
+            {% if bt.description %}<p style="color: var(--text-muted); font-size: 13px;">{{ bt.description }}</p>{% endif %}
+            
+            <!-- Edit form (hidden by default) -->
+            <div id="edit-{{ bt.id }}" style="display: none; margin-top: 10px; padding: 15px; background: var(--table-header); border-radius: 4px;">
+                <form method="POST" action="{{ url_for('edit_beer_type', beer_type_id=bt.id) }}">
+                    <div class="form-group">
+                        <label>{{ 'Beer Name'|t }}</label>
+                        <input type="text" name="name" value="{{ bt.name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>{{ 'Degrees Plato'|t }}</label>
+                        <input type="number" name="plato_degrees" step="0.1" value="{{ bt.plato_degrees }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>{{ 'Brewing Yield (%)'|t }}</label>
+                        <input type="number" name="brewing_yield" step="0.1" value="{{ bt.brewing_yield or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>{{ 'Description'|t }}</label>
+                        <textarea name="description" rows="2">{{ bt.description or '' }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-success">{{ 'Save'|t }}</button>
+                    <button type="button" class="btn btn-sm" onclick="toggleEdit({{ bt.id }})">{{ 'Cancel'|t }}</button>
+                </form>
+            </div>
+            
+            {% if bt.ingredients %}
+            <table style="margin-top: 10px;">
+                <thead>
+                    <tr><th>{{ 'Raw Material'|t }}</th><th>{{ 'Qty per hl'|t }}</th><th>{{ 'Unit'|t }}</th><th class="no-print"></th></tr>
+                </thead>
+                <tbody>
+                    {% for ing in bt.ingredients %}
+                    <tr>
+                        <td>{{ ing.ingredient_name }}</td>
+                        <td>{{ ing.quantity_per_hl }}</td>
+                        <td>{{ ing.unit }}</td>
+                        <td class="no-print">
+                            <form method="POST" action="{{ url_for('delete_beer_type_ingredient', beer_type_id=bt.id, link_id=ing.id) }}" style="display:inline;">
+                                <button type="submit" class="btn btn-sm" style="background: #e74c3c;">✕</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 13px;">{{ 'No ingredients in recipe yet'|t }}.</p>
+            {% endif %}
+            
+            <div class="no-print" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+                <form method="POST" action="{{ url_for('add_beer_type_ingredient', beer_type_id=bt.id) }}" style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 150px;">
+                        <label style="font-size: 12px;">{{ 'Ingredient'|t }}</label>
+                        <select name="ingredient_id" required style="width: 100%;">
+                            <option value="">{{ 'Select...'|t }}</option>
+                            {% for ing in ingredients_list %}
+                            <option value="{{ ing.id }}">{{ ing.name }} ({{ ing.unit }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="width: 120px;">
+                        <label style="font-size: 12px;">{{ 'Qty per hl'|t }}</label>
+                        <input type="number" name="quantity_per_hl" step="0.01" required placeholder="e.g. 2.5" style="width: 100%;">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-success">+ {{ 'Add'|t }}</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <p style="color: var(--text-muted);">{{ 'No beer types defined yet'|t }}.</p>
+    {% endif %}
+</div>
+
+<script>
+function toggleEdit(id) {
+    const el = document.getElementById('edit-' + id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

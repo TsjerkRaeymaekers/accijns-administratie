@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Invoices'|t }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>{{ 'Upload Invoice'|t }}</h2>
+    <form method="POST" action="{{ url_for('upload_invoice') }}" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>{{ 'Invoice Number'|t }}</label>
+            <input type="text" name="invoice_number" required placeholder="e.g. INV-2024-001">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Supplier'|t }}</label>
+            <input type="text" name="supplier" placeholder="e.g. Hop Supplier BV">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Invoice Date'|t }}</label>
+            <input type="date" name="invoice_date">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Invoice File (PDF, image, or take photo)'|t }}</label>
+            <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,image/*" capture="environment" required>
+            <p style="color: var(--text-muted); font-size: 12px; margin-top: 5px;">{{ 'On mobile: tap to take a photo or choose a file'|t }}</p>
+        </div>
+        <button type="submit" class="btn btn-success">{{ 'Upload Invoice'|t }}</button>
+        <p style="color: var(--text-muted); font-size: 14px; margin-top: 10px;">{{ 'AI will extract items, prices, batch numbers automatically'|t }} ({{ 'coming soon'|t }})</p>
+    </form>
+</div>
+
+<div class="card">
+    <h2>{{ 'All Invoices'|t }}</h2>
+    {% if invoices %}
+    <table>
+        <thead>
+            <tr>
+                <th>{{ 'Invoice #'|t }}</th>
+                <th>{{ 'Supplier'|t }}</th>
+                <th>{{ 'Date'|t }}</th>
+                <th>{{ 'Status'|t }}</th>
+                <th>{{ 'Uploaded'|t }}</th>
+                <th class="no-print">{{ 'Actions'|t }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for inv in invoices %}
+            <tr>
+                <td>{{ inv.invoice_number }}</td>
+                <td>{{ inv.supplier or '-' }}</td>
+                <td>{{ inv.invoice_date or '-' }}</td>
+                <td><span class="badge badge-{{ inv.status }}">{{ inv.status|title }}</span></td>
+                <td>{{ inv.created_at }}</td>
+                <td class="no-print">
+                    {% if inv.status == 'pending' %}
+                    <form method="POST" action="{{ url_for('extract_invoice', invoice_id=inv.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-sm">🤖 {{ 'Extract with AI'|t }}</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: var(--text-muted);">{{ 'No invoices yet'|t }}.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Batches'|t }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>{{ 'Add New Batch'|t }}</h2>
+    <form method="POST" action="{{ url_for('add_batch') }}">
+        <div class="form-group">
+            <label>{{ 'Batch Number'|t }}</label>
+            <input type="text" name="batch_number" required placeholder="e.g. BATCH-2024-001">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Beer Name'|t }}</label>
+            <input type="text" name="beer_name" required placeholder="e.g. IPA">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Beer Type (Basislijst)'|t }}</label>
+            <select name="beer_type_id">
+                <option value="">{{ 'Select beer type'|t }}...</option>
+                {% for bt in beer_types_list %}
+                <option value="{{ bt.id }}">{{ bt.name }} ({{ bt.plato_degrees }}° Plato)</option>
+                {% endfor %}
+            </select>
+            <p style="color: var(--text-muted); font-size: 12px; margin-top: 5px;">{{ 'Ingredients will be auto-deducted from recipe'|t }}</p>
+        </div>
+        <div class="form-group">
+            <label>{{ 'Fermenter'|t }}</label>
+            <select name="fermenter_id" required>
+                <option value="">{{ 'Select fermenter'|t }}...</option>
+                {% for f in fermenters_list %}
+                <option value="{{ f.id }}">{{ f.name }} ({{ f.capacity_l }}L)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>{{ 'Volume (hl)'|t }}</label>
+            <input type="number" name="volume_hl" step="0.1" required placeholder="e.g. 10.5">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Degrees Plato'|t }}</label>
+            <input type="number" name="plato_degrees" step="0.1" placeholder="{{ 'Auto from beer type'|t }}">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Alcohol % (if Plato unknown)'|t }}</label>
+            <input type="number" name="alcohol_percentage" step="0.1" placeholder="e.g. 5.2">
+        </div>
+        <div class="form-group">
+            <label>{{ 'Production Date'|t }}</label>
+            <input type="date" name="production_date" required>
+        </div>
+        <button type="submit" class="btn btn-success">{{ 'Add Batch'|t }}</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>{{ 'All Batches'|t }}</h2>
+    {% if batches %}
+    <table>
+        <thead>
+            <tr>
+                <th>{{ 'Batch Number'|t }}</th>
+                <th>{{ 'Beer Name'|t }}</th>
+                <th>{{ 'Beer Type'|t }}</th>
+                <th>{{ 'Volume (hl)'|t }}</th>
+                <th>° {{ 'Plato'|t }}</th>
+                <th>{{ 'Excise (EUR)'|t }}</th>
+                <th>{{ 'Date'|t }}</th>
+                <th>{{ 'Status'|t }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for batch in batches %}
+            <tr>
+                <td>{{ batch.batch_number }}</td>
+                <td>{{ batch.beer_name }}</td>
+                <td>{{ batch.beer_type_name or '-' }}</td>
+                <td>{{ batch.volume_rounded or batch.volume_hl }}</td>
+                <td>{{ batch.plato_category or batch.plato_degrees or '-' }}</td>
+                <td>EUR {{ "%.2f"|format(batch.excise_calc or 0) }}</td>
+                <td>{{ batch.production_date }}</td>
+                <td><span class="badge badge-{{ batch.status }}">{{ batch.status }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: var(--text-muted);">{{ 'No batches yet'|t }}. {{ 'Add your first batch'|t }}!</p>
+    {% endif %}
+</div>
+{% endblock %}
