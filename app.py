@@ -12,15 +12,64 @@ DATABASE = 'brewery.db'
 UPLOAD_FOLDER = 'uploads'
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# Belgian excise rates for beer
-BELGIAN_EXCISE_RATE_PLATO = 0.748  # EUR per hl per degree Plato
-BELGIAN_EXCISE_RATE_ALCOHOL = 1.87  # EUR per hl per degree alcohol
+# Belgian excise rates for beer (per official FOD Financiën brochure)
+# Standard rates: accijns + bijzondere accijns
+EXCISE_RATE_ACCINS = 0.7933  # EUR per hl per degree Plato (shared with Luxembourg)
+EXCISE_RATE_BIJZONDER = 1.2110  # EUR per hl per degree Plato (Belgian treasury)
+EXCISE_RATE_TOTAL = EXCISE_RATE_ACCINS + EXCISE_RATE_BIJZONDER  # €2.0043/hl°Plato
+
+# Packaging duty (verpakkingsheffing)
+PACKAGING_DUTY_NON_REUSABLE = 9.86  # EUR per hl
+PACKAGING_DUTY_REUSABLE = 1.41  # EUR per hl (requires approval)
+
+# Small independent brewery reduction (max 50% below standard rate per EU Directive 92/83/EEC)
+# Configure: set to 0.5 for 50% reduction, 0 for no reduction
+SMALL_BREWERY_REDUCTION = 0.5  # 50% reduction for breweries ≤ 200,000 hl/year
+SMALL_BREWERY_MAX_HL = 200000  # EU threshold for small breweries
+
+# User's annual production (hl) - set this to your actual production
+ANNUAL_PRODUCTION_HL = 12500  # User's brewery: < 12,500 hl/year
+
+
+def get_plato_category(plato_degrees):
+    """Round Plato degrees to nearest category (per 2 degrees, rounded up).
+    Belgium bills per category: 1-3→2, 3-5→4, 5-7→6, etc.
+    """
+    if not plato_degrees:
+        return 0
+    # Round up to nearest even number (category)
+    import math
+    return int(math.ceil(plato_degrees / 2.0) * 2)
+
+
+def round_volume_hl(volume_hl):
+    """Round volume down to nearest liter (fractions of a liter ignored).
+    1 hl = 100 liters. So round down to nearest 0.01 hl.
+    """
+    import math
+    return math.floor(volume_hl * 100) / 100
+
+
+def round_hl_plato(hl_plato):
+    """Round hl°Plato down to whole numbers (fractions ignored)."""
+    import math
+    return math.floor(hl_plato)
+
+
+def get_applicable_rate():
+    """Get the applicable excise rate based on annual production.
+    Small breweries (≤200,000 hl/year) get reduced rate (max 50% reduction).
+    """
+    if ANNUAL_PRODUCTION_HL <= SMALL_BREWERY_MAX_HL:
+        return EXCISE_RATE_TOTAL * (1 - SMALL_BREWERY_REDUCTION)
+    return EXCISE_RATE_TOTAL
+
 
 PACKAGING_TYPES = {
-    'bottle_33cl': {'name': 'Bottle 33cl', 'volume_l': 0.33},
-    'bottle_75cl': {'name': 'Bottle 75cl', 'volume_l': 0.75},
-    'barrel_20l': {'name': 'Barrel 20l', 'volume_l': 20},
-    'barrel_30l': {'name': 'Barrel 30l', 'volume_l': 30},
+    'bottle_33cl': {'name': 'Bottle 33cl', 'volume_l': 0.33, 'reusable': False},
+    'bottle_75cl': {'name': 'Bottle 75cl', 'volume_l': 0.75, 'reusable': False},
+    'barrel_20l': {'name': 'Barrel 20l', 'volume_l': 20, 'reusable': True},
+    'barrel_30l': {'name': 'Barrel 30l', 'volume_l': 30, 'reusable': True},
 }
 
 
@@ -273,11 +322,43 @@ def init_db():
 
 
 def calculate_belgian_excise(volume_hl, plato_degrees=None, alcohol_percentage=None):
-    if plato_degrees:
-        return volume_hl * plato_degrees * BELGIAN_EXCISE_RATE_PLATO
-    elif alcohol_percentage:
-        return volume_hl * alcohol_percentage * BELGIAN_EXCISE_RATE_ALCOHOL
-    return 0
+    """Calculate Belgian excise duty in EUR with correct rounding and rates.
+    Follows FOD Financiën rules:
+    - Volume rounded down to nearest liter
+    - Plato rounded to category (per 2 degrees, rounded up)
+    - hl°Plato rounded down to whole numbers
+    - Small breweries get reduced rate
+    """
+    if not plato_degrees and alcohol_percentage:
+        plato_degrees = convert_alcohol_to_plato(alcohol_percentage)
+    if not plato_degrees:
+        return 0, 0, 0
+    
+    # Step 1: Round volume down to nearest liter (0.01 hl)
+    volume_hl_rounded = round_volume_hl(volume_hl)
+    
+    # Step 2: Get Plato category (round up to nearest even number)
+    plato_category = get_plato_category(plato_degrees)
+    
+    # Step 3: Calculate hl°Plato and round down to whole numbers
+    hl_plato = volume_hl_rounded * plato_category
+    hl_plato_rounded = round_hl_plato(hl_plato)
+    
+    # Step 4: Apply applicable rate (standard or reduced for small breweries)
+    rate = get_applicable_rate()
+    excise = hl_plato_rounded * rate
+    
+    return round(excise, 2), volume_hl_rounded, plato_category
+
+
+def calculate_packaging_duty(volume_hl, reusable=False):
+    """Calculate packaging duty (verpakkingsheffing).
+    Non-reusable: €9.86/hl, Reusable: €1.41/hl
+    Volume rounded down to nearest liter.
+    """
+    volume_hl_rounded = round_volume_hl(volume_hl)
+    rate = PACKAGING_DUTY_REUSABLE if reusable else PACKAGING_DUTY_NON_REUSABLE
+    return round(volume_hl_rounded * rate, 2)
 
 
 def convert_alcohol_to_plato(alcohol_percentage):
@@ -328,9 +409,13 @@ def index():
     
     total_excise = 0
     for b in batches:
+        plato = b['plato_degrees'] or convert_alcohol_to_plato(b['alcohol_percentage'])
+        excise, vol_rounded, plato_cat = calculate_belgian_excise(b['volume_hl'], plato, b['alcohol_percentage'])
+        b['excise_calc'] = excise
+        b['volume_rounded'] = vol_rounded
+        b['plato_category'] = plato_cat
         if b['status'] == 'active':
-            plato = b['plato_degrees'] or convert_alcohol_to_plato(b['alcohol_percentage'])
-            total_excise += calculate_belgian_excise(b['volume_hl'], plato, b['alcohol_percentage'])
+            total_excise += excise
     
     conn.close()
     return render_template('index.html',
@@ -540,6 +625,13 @@ def batches():
         LEFT JOIN beer_types bt ON b.beer_type_id = bt.id
         ORDER BY b.production_date DESC
     ''').fetchall()
+    # Pre-calculate excise for each batch
+    for b in items:
+        plato = b['plato_degrees'] or convert_alcohol_to_plato(b['alcohol_percentage'])
+        excise, vol_rounded, plato_cat = calculate_belgian_excise(b['volume_hl'], plato, b['alcohol_percentage'])
+        b['excise_calc'] = excise
+        b['volume_rounded'] = vol_rounded
+        b['plato_category'] = plato_cat
     beer_types_list = conn.execute('SELECT id, name, plato_degrees FROM beer_types ORDER BY name').fetchall()
     conn.close()
     return render_template('batches.html', batches=items, beer_types_list=beer_types_list)
@@ -559,7 +651,7 @@ def add_batch():
     if not plato_degrees and alcohol_percentage:
         plato_degrees = convert_alcohol_to_plato(alcohol_percentage)
     
-    excise = calculate_belgian_excise(volume_hl, plato_degrees, alcohol_percentage)
+    excise, _, _ = calculate_belgian_excise(volume_hl, plato_degrees, alcohol_percentage)
     
     conn = get_db()
     try:
@@ -680,14 +772,14 @@ def ac4_report():
     total_excise = 0
     for b in batches:
         plato = b['plato_degrees'] or convert_alcohol_to_plato(b['alcohol_percentage'])
-        excise = calculate_belgian_excise(b['volume_hl'], plato, b['alcohol_percentage'])
+        excise, vol_rounded, plato_cat = calculate_belgian_excise(b['volume_hl'], plato, b['alcohol_percentage'])
         total_excise += excise
         report_data.append({
             'batch_number': b['batch_number'],
             'beer_name': b['beer_name'],
             'ac4_number': b['ac4_number'],
-            'volume_hl': b['volume_hl'],
-            'plato_degrees': plato,
+            'volume_hl': vol_rounded,
+            'plato_degrees': plato_cat,
             'excise': round(excise, 2),
             'production_date': b['production_date'],
         })
@@ -791,8 +883,8 @@ def excise_calculator():
     volume_hl = float(data.get('volume_hl', 0))
     plato = float(data.get('plato_degrees', 0)) or None
     alcohol = float(data.get('alcohol_percentage', 0)) or None
-    excise = calculate_belgian_excise(volume_hl, plato, alcohol)
-    return jsonify({'excise': round(excise, 2)})
+    excise, vol_rounded, plato_cat = calculate_belgian_excise(volume_hl, plato, alcohol)
+    return jsonify({'excise': excise, 'volume_hl': vol_rounded, 'plato_category': plato_cat})
 
 
 if __name__ == '__main__':

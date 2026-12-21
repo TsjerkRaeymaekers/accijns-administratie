@@ -71,9 +71,9 @@
                 <td>{{ batch.beer_name }}</td>
                 <td>{{ batch.beer_type_name or '-' }}</td>
                 <td>{{ batch.ac4_number or '-' }}</td>
-                <td>{{ batch.volume_hl }}</td>
-                <td>{{ batch.plato_degrees or '-' }}</td>
-                <td>EUR {{ "%.2f"|format(batch.volume_hl * (batch.plato_degrees or (batch.alcohol_percentage or 0)/0.4) * (0.748 if batch.plato_degrees else 1.87)) }}</td>
+                <td>{{ batch.volume_rounded or batch.volume_hl }}</td>
+                <td>{{ batch.plato_category or batch.plato_degrees or '-' }}</td>
+                <td>EUR {{ "%.2f"|format(batch.excise_calc or 0) }}</td>
                 <td>{{ batch.production_date }}</td>
                 <td><span class="badge badge-{{ batch.status }}">{{ batch.status }}</span></td>
             </tr>

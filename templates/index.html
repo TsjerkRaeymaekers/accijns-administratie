@@ -22,21 +22,20 @@
 
 <div class="card">
     <h2>Belgian Excise Calculator</h2>
-    <p style="color: #7f8c8d; margin-bottom: 15px; font-size: 14px;">Belgium uses degrees Plato. Rate: EUR 0.748/hl/degree Plato (or EUR 1.87/hl/degree alcohol)</p>
+    <p style="color: #7f8c8d; margin-bottom: 15px; font-size: 14px;">
+        Small brewery rate: EUR 1.0022/hl°Plato (50% reduction). 
+        Plato is rounded to categories (per 2°). Volume rounded down to nearest liter.
+    </p>
     <div class="form-group">
         <label>Volume (hl)</label>
-        <input type="number" id="calc-volume" step="0.1" placeholder="e.g. 10.5">
+        <input type="number" id="calc-volume" step="0.01" placeholder="e.g. 10.5">
     </div>
     <div class="form-group">
         <label>Degrees Plato</label>
-        <input type="number" id="calc-plato" step="0.1" placeholder="e.g. 12.5">
-    </div>
-    <div class="form-group">
-        <label>Or Alcohol %</label>
-        <input type="number" id="calc-alcohol" step="0.1" placeholder="e.g. 5.2">
+        <input type="number" id="calc-plato" step="0.1" placeholder="e.g. 9.4">
     </div>
     <button class="btn" onclick="calculateExcise()">Calculate Excise</button>
-    <div id="calc-result" style="margin-top: 15px; font-size: 18px; font-weight: bold; color: #27ae60;"></div>
+    <div id="calc-result" style="margin-top: 15px; font-size: 16px;"></div>
 </div>
 
 <div class="card">
@@ -60,9 +59,9 @@
                 <td>{{ batch.batch_number }}</td>
                 <td>{{ batch.beer_name }}</td>
                 <td>{{ batch.ac4_number or '-' }}</td>
-                <td>{{ batch.volume_hl }}</td>
-                <td>{{ batch.plato_degrees or '-' }}</td>
-                <td>EUR {{ "%.2f"|format(batch.volume_hl * (batch.plato_degrees or 0) * 0.748) }}</td>
+                <td>{{ batch.volume_rounded or batch.volume_hl }}</td>
+                <td>{{ batch.plato_category or batch.plato_degrees or '-' }}</td>
+                <td>EUR {{ "%.2f"|format(batch.excise_calc or 0) }}</td>
                 <td>{{ batch.production_date }}</td>
             </tr>
             {% endfor %}
@@ -74,18 +73,20 @@
 </div>
 
 <script>
-function calculateExcise() {
+async function calculateExcise() {
     const volume = parseFloat(document.getElementById('calc-volume').value) || 0;
     const plato = parseFloat(document.getElementById('calc-plato').value) || 0;
-    const alcohol = parseFloat(document.getElementById('calc-alcohol').value) || 0;
     
-    let excise = 0;
-    if (plato > 0) {
-        excise = volume * plato * 0.748;
-    } else if (alcohol > 0) {
-        excise = volume * alcohol * 1.87;
-    }
-    document.getElementById('calc-result').textContent = 'Belgian excise: EUR ' + excise.toFixed(2);
+    const response = await fetch('/api/excise-calculator', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({volume_hl: volume, plato_degrees: plato})
+    });
+    const data = await response.json();
+    document.getElementById('calc-result').innerHTML =
+        `Volume: ${data.volume_hl} hl (rounded)<br>` +
+        `Plato category: ${data.plato_category}°<br>` +
+        `<strong style="color: #27ae60; font-size: 18px;">Excise: EUR ${data.excise.toFixed(2)}</strong>`;
 }
 </script>
 {% endblock %}

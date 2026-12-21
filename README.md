@@ -44,12 +44,28 @@ The app runs at http://localhost:5000
 
 ## Belgian Excise Rates
 
-| Basis | Rate |
-|-------|------|
-| Per hl per degree Plato | EUR 0.748 |
-| Per hl per degree alcohol | EUR 1.87 |
+| Component | Rate |
+|-----------|------|
+| Accijns (shared with Luxembourg) | EUR 0.7933/hl°Plato |
+| Bijzondere accijns (Belgian treasury) | EUR 1.2110/hl°Plato |
+| **Standard total** | **EUR 2.0043/hl°Plato** |
+| **Small brewery rate** (50% reduction, ≤200,000 hl/year) | **EUR 1.0022/hl°Plato** |
 
-*Verify current rates with FOD Financien. Reduced rates may apply for small breweries.*
+### Packaging Duty (verpakkingsheffing)
+
+| Packaging | Rate |
+|-----------|------|
+| Non-reusable | EUR 9.86/hl |
+| Reusable (with approval) | EUR 1.41/hl |
+
+### Calculation Rules
+
+1. Volume rounded **down** to nearest liter (0.01 hl)
+2. Plato degrees rounded **up** to category (per 2°: 1-3→2, 3-5→4, etc.)
+3. hl°Plato rounded **down** to whole numbers
+4. Small breweries (≤200,000 hl/year) get 50% reduced rate
+
+*Configure `ANNUAL_PRODUCTION_HL` and `SMALL_BREWERY_REDUCTION` in `app.py`.*
 
 ## Packaging Types
 
