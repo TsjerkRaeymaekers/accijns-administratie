@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Losses - Brewery Admin{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Register Loss / Damage</h2>
+    <form method="POST" action="{{ url_for('add_loss') }}">
+        <div class="form-group">
+            <label>Loss Date</label>
+            <input type="date" name="loss_date" required>
+        </div>
+        <div class="form-group">
+            <label>Reason</label>
+            <select name="reason" required>
+                <option value="breakage">Breakage</option>
+                <option value="spillage">Spillage</option>
+                <option value="contamination">Contamination</option>
+                <option value="expired">Expired</option>
+                <option value="other">Other</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" name="quantity" step="0.01" required placeholder="e.g. 5.5">
+        </div>
+        <div class="form-group">
+            <label>Reported By</label>
+            <input type="text" name="reported_by" placeholder="Your name">
+        </div>
+        <div class="form-group">
+            <label>Notes</label>
+            <textarea name="notes" rows="2" placeholder="Additional details"></textarea>
+        </div>
+        <button type="submit" class="btn btn-success">Register Loss</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Loss Register</h2>
+    {% if losses %}
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Item</th>
+                <th>Quantity</th>
+                <th>Reason</th>
+                <th>Reported By</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for loss in losses %}
+            <tr>
+                <td>{{ loss.loss_date }}</td>
+                <td>{{ loss.ingredient_name or (loss.packaging_type ~ ' (' ~ loss.batch_number ~ ')') or '-' }}</td>
+                <td>{{ loss.quantity }}</td>
+                <td><span class="badge badge-loss">{{ loss.reason }}</span></td>
+                <td>{{ loss.reported_by or '-' }}</td>
+                <td>{{ loss.notes or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No losses registered.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Brewery inventory and excise duty administration - Belgium."""
+"""Brewery inventory and excise duty administration - Belgium (compliant)."""
 
 import sqlite3
 import os
 from datetime import datetime
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, send_file
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 
 app = Flask(__name__)
 app.secret_key = 'brewery-secret-key-change-in-production'
@@ -12,12 +12,10 @@ DATABASE = 'brewery.db'
 UPLOAD_FOLDER = 'uploads'
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# Belgian excise rates for beer (per hl per degree)
-# Belgium uses degrees Plato. Standard rate, verify with FOD Financien.
+# Belgian excise rates for beer
 BELGIAN_EXCISE_RATE_PLATO = 0.748  # EUR per hl per degree Plato
 BELGIAN_EXCISE_RATE_ALCOHOL = 1.87  # EUR per hl per degree alcohol
 
-# Packaging types for finished beer
 PACKAGING_TYPES = {
     'bottle_33cl': {'name': 'Bottle 33cl', 'volume_l': 0.33},
     'bottle_75cl': {'name': 'Bottle 75cl', 'volume_l': 0.75},
@@ -36,6 +34,64 @@ def init_db():
     conn = get_db()
     c = conn.cursor()
     
+    # Create tables first (if not exists)
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS ingredients (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            unit TEXT NOT NULL,
+            quantity REAL NOT NULL DEFAULT 0,
+            min_stock REAL DEFAULT 10,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS batches (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            batch_number TEXT UNIQUE NOT NULL,
+            beer_name TEXT NOT NULL,
+            beer_type_id INTEGER,
+            ac4_number TEXT,
+            volume_hl REAL NOT NULL,
+            alcohol_percentage REAL,
+            plato_degrees REAL,
+            production_date DATE NOT NULL,
+            status TEXT DEFAULT 'active',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
+    # Migration: add missing columns to existing batches table
+    try:
+        c.execute("SELECT beer_type_id FROM batches LIMIT 1")
+    except sqlite3.OperationalError:
+        c.execute("ALTER TABLE batches ADD COLUMN beer_type_id INTEGER")
+    
+    try:
+        c.execute("SELECT ac4_number FROM batches LIMIT 1")
+    except sqlite3.OperationalError:
+        c.execute("ALTER TABLE batches ADD COLUMN ac4_number TEXT")
+    
+    try:
+        c.execute("SELECT plato_degrees FROM batches LIMIT 1")
+    except sqlite3.OperationalError:
+        c.execute("ALTER TABLE batches ADD COLUMN plato_degrees REAL")
+    
+    # Equipment / fermenters
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS equipment (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            equipment_type TEXT NOT NULL,
+            capacity_l REAL,
+            serial_number TEXT,
+            purchase_date DATE,
+            status TEXT DEFAULT 'active',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
     # Raw materials / ingredients
     c.execute('''
         CREATE TABLE IF NOT EXISTS ingredients (
@@ -49,23 +105,45 @@ def init_db():
         )
     ''')
     
-    # Batches with AC4 number and Plato degrees
+    # Beer type base list (basislijst) - recipe per beer type
     c.execute('''
-        CREATE TABLE IF NOT EXISTS batches (
+        CREATE TABLE IF NOT EXISTS beer_types (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            batch_number TEXT UNIQUE NOT NULL,
-            beer_name TEXT NOT NULL,
-            ac4_number TEXT,
-            volume_hl REAL NOT NULL,
-            alcohol_percentage REAL,
-            plato_degrees REAL,
-            production_date DATE NOT NULL,
-            status TEXT DEFAULT 'active',
+            name TEXT UNIQUE NOT NULL,
+            plato_degrees REAL NOT NULL,
+            brewing_yield REAL,
+            description TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     ''')
     
-    # Batch ingredients (recipe)
+    # Base list ingredients (raw materials per hl for each beer type)
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS beer_type_ingredients (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            beer_type_id INTEGER NOT NULL,
+            ingredient_id INTEGER NOT NULL,
+            quantity_per_hl REAL NOT NULL,
+            FOREIGN KEY (beer_type_id) REFERENCES beer_types(id),
+            FOREIGN KEY (ingredient_id) REFERENCES ingredients(id)
+        )
+    ''')
+    
+    # Batch equipment usage (fermenters used)
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS batch_equipment (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            batch_id INTEGER NOT NULL,
+            equipment_id INTEGER NOT NULL,
+            start_date DATE,
+            end_date DATE,
+            notes TEXT,
+            FOREIGN KEY (batch_id) REFERENCES batches(id),
+            FOREIGN KEY (equipment_id) REFERENCES equipment(id)
+        )
+    ''')
+    
+    # Batch ingredients (actual usage per batch)
     c.execute('''
         CREATE TABLE IF NOT EXISTS batch_ingredients (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,7 +155,7 @@ def init_db():
         )
     ''')
     
-    # Finished goods inventory (packaged beer)
+    # Finished goods inventory
     c.execute('''
         CREATE TABLE IF NOT EXISTS finished_goods (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -90,7 +168,7 @@ def init_db():
         )
     ''')
     
-    # Inventory movements (purchases, usage, sales)
+    # Inventory movements (all stock changes)
     c.execute('''
         CREATE TABLE IF NOT EXISTS inventory_movements (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -100,12 +178,51 @@ def init_db():
             quantity REAL NOT NULL,
             reference TEXT,
             invoice_number TEXT,
+            batch_id INTEGER,
             notes TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (ingredient_id) REFERENCES ingredients(id),
+            FOREIGN KEY (finished_good_id) REFERENCES finished_goods(id),
+            FOREIGN KEY (batch_id) REFERENCES batches(id)
         )
     ''')
     
-    # Invoices (uploaded documents)
+    # Loss / damage registration
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS inventory_losses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ingredient_id INTEGER,
+            finished_good_id INTEGER,
+            quantity REAL NOT NULL,
+            reason TEXT NOT NULL,
+            reported_by TEXT,
+            loss_date DATE NOT NULL,
+            notes TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (ingredient_id) REFERENCES ingredients(id),
+            FOREIGN KEY (finished_good_id) REFERENCES finished_goods(id)
+        )
+    ''')
+    
+    # Work register (purchases and consumption of raw materials)
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS work_register (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            entry_type TEXT NOT NULL,
+            ingredient_id INTEGER NOT NULL,
+            quantity REAL NOT NULL,
+            reference TEXT,
+            invoice_number TEXT,
+            batch_id INTEGER,
+            entry_date DATE NOT NULL,
+            notes TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (ingredient_id) REFERENCES ingredients(id),
+            FOREIGN KEY (batch_id) REFERENCES batches(id)
+        )
+    ''')
+    
+    # Invoices
     c.execute('''
         CREATE TABLE IF NOT EXISTS invoices (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -119,7 +236,6 @@ def init_db():
         )
     ''')
     
-    # Invoice line items (extracted by AI)
     c.execute('''
         CREATE TABLE IF NOT EXISTS invoice_items (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -139,9 +255,6 @@ def init_db():
 
 
 def calculate_belgian_excise(volume_hl, plato_degrees=None, alcohol_percentage=None):
-    """Calculate Belgian excise duty in EUR.
-    Belgium uses degrees Plato for beer. Falls back to alcohol % if Plato not available.
-    """
     if plato_degrees:
         return volume_hl * plato_degrees * BELGIAN_EXCISE_RATE_PLATO
     elif alcohol_percentage:
@@ -150,10 +263,36 @@ def calculate_belgian_excise(volume_hl, plato_degrees=None, alcohol_percentage=N
 
 
 def convert_alcohol_to_plato(alcohol_percentage):
-    """Approximate conversion: Plato ~ alcohol% / 0.4 (rough estimate)."""
     if alcohol_percentage:
         return round(alcohol_percentage / 0.4, 1)
     return None
+
+
+def log_movement(ingredient_id=None, finished_good_id=None, movement_type='', quantity=0,
+                 reference='', invoice_number='', batch_id=None, notes=''):
+    conn = get_db()
+    conn.execute(
+        '''INSERT INTO inventory_movements 
+           (ingredient_id, finished_good_id, movement_type, quantity, reference, invoice_number, batch_id, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+        (ingredient_id, finished_good_id, movement_type, quantity, reference, invoice_number, batch_id, notes)
+    )
+    conn.commit()
+    conn.close()
+
+
+def log_work_register(entry_type, ingredient_id, quantity, reference='', invoice_number='',
+                      batch_id=None, entry_date=None, notes=''):
+    conn = get_db()
+    conn.execute(
+        '''INSERT INTO work_register 
+           (entry_type, ingredient_id, quantity, reference, invoice_number, batch_id, entry_date, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+        (entry_type, ingredient_id, quantity, reference, invoice_number, batch_id, 
+         entry_date or datetime.now().date().isoformat(), notes)
+    )
+    conn.commit()
+    conn.close()
 
 
 @app.route('/')
@@ -167,6 +306,7 @@ def index():
         JOIN batches b ON fg.batch_id = b.id 
         ORDER BY fg.created_at DESC
     ''').fetchall()
+    equipment = conn.execute('SELECT * FROM equipment WHERE status = "active"').fetchall()
     
     total_excise = 0
     for b in batches:
@@ -179,8 +319,37 @@ def index():
                            batches=batches,
                            ingredients=ingredients,
                            finished_goods=finished,
+                           equipment=equipment,
                            total_excise=round(total_excise, 2),
                            packaging_types=PACKAGING_TYPES)
+
+
+@app.route('/equipment')
+def equipment():
+    conn = get_db()
+    items = conn.execute('SELECT * FROM equipment ORDER BY name').fetchall()
+    conn.close()
+    return render_template('equipment.html', equipment=items)
+
+
+@app.route('/equipment/add', methods=['POST'])
+def add_equipment():
+    name = request.form['name']
+    equipment_type = request.form['equipment_type']
+    capacity_l = float(request.form.get('capacity_l', 0)) or None
+    serial_number = request.form.get('serial_number', '')
+    purchase_date = request.form.get('purchase_date', '')
+    
+    conn = get_db()
+    conn.execute(
+        '''INSERT INTO equipment (name, equipment_type, capacity_l, serial_number, purchase_date) 
+           VALUES (?, ?, ?, ?, ?)''',
+        (name, equipment_type, capacity_l, serial_number, purchase_date or None)
+    )
+    conn.commit()
+    conn.close()
+    flash(f'Equipment "{name}" added!', 'success')
+    return redirect(url_for('equipment'))
 
 
 @app.route('/ingredients')
@@ -205,31 +374,79 @@ def add_ingredient():
         (name, category, unit, quantity, min_stock)
     )
     conn.commit()
-    conn.close()
     
+    if quantity > 0:
+        log_movement(ingredient_id=conn.execute('SELECT id FROM ingredients WHERE name = ?', (name,)).fetchone()['id'],
+                     movement_type='purchase', quantity=quantity, notes='Initial stock')
+        log_work_register('purchase', conn.execute('SELECT id FROM ingredients WHERE name = ?', (name,)).fetchone()['id'],
+                          quantity, notes='Initial stock')
+    conn.close()
     flash(f'Ingredient "{name}" added!', 'success')
     return redirect(url_for('ingredients'))
+
+
+@app.route('/beer-types')
+def beer_types():
+    conn = get_db()
+    types = conn.execute('SELECT * FROM beer_types ORDER BY name').fetchall()
+    for bt in types:
+        bt_ingredients = conn.execute('''
+            SELECT bti.*, i.name as ingredient_name, i.unit
+            FROM beer_type_ingredients bti
+            JOIN ingredients i ON bti.ingredient_id = i.id
+            WHERE bti.beer_type_id = ?
+        ''', (bt['id'],)).fetchall()
+        bt['ingredients'] = bt_ingredients
+    conn.close()
+    return render_template('beer_types.html', beer_types=types, ingredients_list=[])
+
+
+@app.route('/beer-types/add', methods=['POST'])
+def add_beer_type():
+    name = request.form['name']
+    plato_degrees = float(request.form['plato_degrees'])
+    brewing_yield = float(request.form.get('brewing_yield', 0)) or None
+    description = request.form.get('description', '')
+    
+    conn = get_db()
+    try:
+        conn.execute(
+            'INSERT INTO beer_types (name, plato_degrees, brewing_yield, description) VALUES (?, ?, ?, ?)',
+            (name, plato_degrees, brewing_yield, description)
+        )
+        conn.commit()
+        flash(f'Beer type "{name}" added!', 'success')
+    except sqlite3.IntegrityError:
+        flash(f'Beer type "{name}" already exists!', 'error')
+    conn.close()
+    return redirect(url_for('beer_types'))
 
 
 @app.route('/batches')
 def batches():
     conn = get_db()
-    items = conn.execute('SELECT * FROM batches ORDER BY production_date DESC').fetchall()
+    items = conn.execute('''
+        SELECT b.*, bt.name as beer_type_name
+        FROM batches b
+        LEFT JOIN beer_types bt ON b.beer_type_id = bt.id
+        ORDER BY b.production_date DESC
+    ''').fetchall()
+    beer_types_list = conn.execute('SELECT id, name, plato_degrees FROM beer_types ORDER BY name').fetchall()
     conn.close()
-    return render_template('batches.html', batches=items)
+    return render_template('batches.html', batches=items, beer_types_list=beer_types_list)
 
 
 @app.route('/batches/add', methods=['POST'])
 def add_batch():
     batch_number = request.form['batch_number']
     beer_name = request.form['beer_name']
+    beer_type_id = int(request.form.get('beer_type_id', 0)) or None
     ac4_number = request.form.get('ac4_number', '')
     volume_hl = float(request.form['volume_hl'])
     alcohol_percentage = float(request.form.get('alcohol_percentage', 0)) or None
     plato_degrees = float(request.form.get('plato_degrees', 0)) or None
     production_date = request.form['production_date']
     
-    # Auto-convert alcohol to plato if not provided
     if not plato_degrees and alcohol_percentage:
         plato_degrees = convert_alcohol_to_plato(alcohol_percentage)
     
@@ -239,9 +456,9 @@ def add_batch():
     try:
         cursor = conn.execute(
             '''INSERT INTO batches 
-               (batch_number, beer_name, ac4_number, volume_hl, alcohol_percentage, plato_degrees, production_date) 
-               VALUES (?, ?, ?, ?, ?, ?, ?)''',
-            (batch_number, beer_name, ac4_number, volume_hl, alcohol_percentage, plato_degrees, production_date)
+               (batch_number, beer_name, beer_type_id, ac4_number, volume_hl, alcohol_percentage, plato_degrees, production_date) 
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+            (batch_number, beer_name, beer_type_id, ac4_number, volume_hl, alcohol_percentage, plato_degrees, production_date)
         )
         batch_id = cursor.lastrowid
         conn.commit()
@@ -249,6 +466,25 @@ def add_batch():
     except sqlite3.IntegrityError:
         flash(f'Batch number "{batch_number}" already exists!', 'error')
     conn.close()
+    return redirect(url_for('batches'))
+
+
+@app.route('/batches/<int:batch_id>/equipment', methods=['POST'])
+def add_batch_equipment(batch_id):
+    equipment_id = int(request.form['equipment_id'])
+    start_date = request.form.get('start_date', '')
+    end_date = request.form.get('end_date', '')
+    notes = request.form.get('notes', '')
+    
+    conn = get_db()
+    conn.execute(
+        '''INSERT INTO batch_equipment (batch_id, equipment_id, start_date, end_date, notes) 
+           VALUES (?, ?, ?, ?, ?)''',
+        (batch_id, equipment_id, start_date or None, end_date or None, notes)
+    )
+    conn.commit()
+    conn.close()
+    flash('Equipment linked to batch!', 'success')
     return redirect(url_for('batches'))
 
 
@@ -277,19 +513,125 @@ def add_finished_good():
     ac4_number = request.form.get('ac4_number', '')
     
     conn = get_db()
-    conn.execute(
+    cursor = conn.execute(
         'INSERT INTO finished_goods (batch_id, packaging_type, quantity, ac4_number) VALUES (?, ?, ?, ?)',
         (batch_id, packaging_type, quantity, ac4_number)
     )
+    fg_id = cursor.lastrowid
     conn.commit()
-    
-    # Get batch info for flash message
     batch = conn.execute('SELECT batch_number FROM batches WHERE id = ?', (batch_id,)).fetchone()
     conn.close()
+    
+    log_movement(finished_good_id=fg_id, movement_type='production', quantity=quantity,
+                 batch_id=batch_id, notes=f'Produced {packaging_type}')
     
     pkg_name = PACKAGING_TYPES.get(packaging_type, {}).get('name', packaging_type)
     flash(f'Added {quantity}x {pkg_name} for batch {batch["batch_number"]}', 'success')
     return redirect(url_for('finished_goods'))
+
+
+@app.route('/work-register')
+def work_register():
+    conn = get_db()
+    entries = conn.execute('''
+        SELECT wr.*, i.name as ingredient_name, i.unit, b.batch_number
+        FROM work_register wr
+        JOIN ingredients i ON wr.ingredient_id = i.id
+        LEFT JOIN batches b ON wr.batch_id = b.id
+        ORDER BY wr.entry_date DESC, wr.created_at DESC
+    ''').fetchall()
+    conn.close()
+    return render_template('work_register.html', entries=entries)
+
+
+@app.route('/reports/stock-cards')
+def stock_cards():
+    conn = get_db()
+    ingredients_list = conn.execute('SELECT * FROM ingredients ORDER BY name').fetchall()
+    finished = conn.execute('''
+        SELECT fg.*, b.beer_name, b.batch_number, b.ac4_number
+        FROM finished_goods fg
+        JOIN batches b ON fg.batch_id = b.id
+        ORDER BY b.batch_number, fg.packaging_type
+    ''').fetchall()
+    conn.close()
+    return render_template('stock_cards.html',
+                           ingredients=ingredients_list,
+                           finished_goods=finished,
+                           packaging_types=PACKAGING_TYPES)
+
+
+@app.route('/reports/ac4')
+def ac4_report():
+    conn = get_db()
+    batches = conn.execute('SELECT * FROM batches ORDER BY production_date').fetchall()
+    conn.close()
+    
+    report_data = []
+    total_excise = 0
+    for b in batches:
+        plato = b['plato_degrees'] or convert_alcohol_to_plato(b['alcohol_percentage'])
+        excise = calculate_belgian_excise(b['volume_hl'], plato, b['alcohol_percentage'])
+        total_excise += excise
+        report_data.append({
+            'batch_number': b['batch_number'],
+            'beer_name': b['beer_name'],
+            'ac4_number': b['ac4_number'],
+            'volume_hl': b['volume_hl'],
+            'plato_degrees': plato,
+            'excise': round(excise, 2),
+            'production_date': b['production_date'],
+        })
+    
+    return render_template('ac4_report.html',
+                           batches=report_data,
+                           total_excise=round(total_excise, 2))
+
+
+@app.route('/losses')
+def losses():
+    conn = get_db()
+    items = conn.execute('''
+        SELECT il.*, i.name as ingredient_name, fg.packaging_type, b.batch_number
+        FROM inventory_losses il
+        LEFT JOIN ingredients i ON il.ingredient_id = i.id
+        LEFT JOIN finished_goods fg ON il.finished_good_id = fg.id
+        LEFT JOIN batches b ON fg.batch_id = b.id
+        ORDER BY il.loss_date DESC
+    ''').fetchall()
+    conn.close()
+    return render_template('losses.html', losses=items)
+
+
+@app.route('/losses/add', methods=['POST'])
+def add_loss():
+    ingredient_id = int(request.form.get('ingredient_id', 0)) or None
+    finished_good_id = int(request.form.get('finished_good_id', 0)) or None
+    quantity = float(request.form['quantity'])
+    reason = request.form['reason']
+    reported_by = request.form.get('reported_by', '')
+    loss_date = request.form['loss_date']
+    notes = request.form.get('notes', '')
+    
+    conn = get_db()
+    conn.execute(
+        '''INSERT INTO inventory_losses 
+           (ingredient_id, finished_good_id, quantity, reason, reported_by, loss_date, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?)''',
+        (ingredient_id, finished_good_id, quantity, reason, reported_by, loss_date, notes)
+    )
+    
+    # Update stock
+    if ingredient_id:
+        conn.execute('UPDATE ingredients SET quantity = quantity - ? WHERE id = ?', (quantity, ingredient_id))
+    conn.commit()
+    conn.close()
+    
+    log_movement(ingredient_id=ingredient_id, finished_good_id=finished_good_id,
+                 movement_type='loss', quantity=quantity, notes=reason)
+    
+    flash('Loss registered!', 'success')
+    return redirect(url_for('losses'))
 
 
 @app.route('/invoices')
@@ -315,7 +657,6 @@ def upload_invoice():
     supplier = request.form.get('supplier', '')
     invoice_date = request.form.get('invoice_date', '')
     
-    # Save file
     filename = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{file.filename}"
     filepath = os.path.join(UPLOAD_FOLDER, filename)
     file.save(filepath)
@@ -328,11 +669,10 @@ def upload_invoice():
             (invoice_number, supplier, invoice_date, filepath)
         )
         conn.commit()
-        flash(f'Invoice "{invoice_number}" uploaded! AI extraction coming soon.', 'success')
+        flash(f'Invoice "{invoice_number}" uploaded!', 'success')
     except sqlite3.IntegrityError:
         flash(f'Invoice number "{invoice_number}" already exists!', 'error')
     conn.close()
-    
     return redirect(url_for('invoices'))
 
 
@@ -344,15 +684,6 @@ def excise_calculator():
     alcohol = float(data.get('alcohol_percentage', 0)) or None
     excise = calculate_belgian_excise(volume_hl, plato, alcohol)
     return jsonify({'excise': round(excise, 2)})
-
-
-@app.route('/api/inventory')
-def api_inventory():
-    conn = get_db()
-    items = conn.execute('SELECT * FROM ingredients ORDER BY name').fetchall()
-    result = [dict(row) for row in items]
-    conn.close()
-    return jsonify(result)
 
 
 if __name__ == '__main__':

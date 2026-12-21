@@ -15,6 +15,15 @@
             <input type="text" name="beer_name" required placeholder="e.g. IPA">
         </div>
         <div class="form-group">
+            <label>Beer Type (Basislijst)</label>
+            <select name="beer_type_id">
+                <option value="">Select beer type...</option>
+                {% for bt in beer_types_list %}
+                <option value="{{ bt.id }}">{{ bt.name }} ({{ bt.plato_degrees }}° Plato)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
             <label>AC4 Number</label>
             <input type="text" name="ac4_number" placeholder="e.g. AC4-2024-001">
         </div>
@@ -46,10 +55,10 @@
             <tr>
                 <th>Batch #</th>
                 <th>Beer</th>
+                <th>Beer Type</th>
                 <th>AC4 #</th>
                 <th>Volume (hl)</th>
-                <th>Plato</th>
-                <th>Alcohol %</th>
+                <th>° Plato</th>
                 <th>Excise (EUR)</th>
                 <th>Date</th>
                 <th>Status</th>
@@ -60,10 +69,10 @@
             <tr>
                 <td>{{ batch.batch_number }}</td>
                 <td>{{ batch.beer_name }}</td>
+                <td>{{ batch.beer_type_name or '-' }}</td>
                 <td>{{ batch.ac4_number or '-' }}</td>
                 <td>{{ batch.volume_hl }}</td>
                 <td>{{ batch.plato_degrees or '-' }}</td>
-                <td>{{ batch.alcohol_percentage or '-' }}{% if batch.alcohol_percentage %}%{% endif %}</td>
                 <td>EUR {{ "%.2f"|format(batch.volume_hl * (batch.plato_degrees or (batch.alcohol_percentage or 0)/0.4) * (0.748 if batch.plato_degrees else 1.87)) }}</td>
                 <td>{{ batch.production_date }}</td>
                 <td><span class="badge badge-{{ batch.status }}">{{ batch.status }}</span></td>

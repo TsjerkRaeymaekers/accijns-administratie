@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}AC4 Report - Brewery Admin{% endblock %}
+
+{% block content %}
+<div class="no-print" style="margin-bottom: 20px;">
+    <button class="btn" onclick="window.print()">🖨️ Print AC4 Report</button>
+</div>
+
+<div class="card">
+    <div class="report-header">
+        <h1>Aangifte ten Verbruik (AC4)</h1>
+        <p>Excise Duty Declaration Report - Belgium</p>
+        <p style="font-size: 14px;">Generated: {{ now }}</p>
+    </div>
+    
+    {% if batches %}
+    <table>
+        <thead>
+            <tr>
+                <th>Batch #</th>
+                <th>Beer</th>
+                <th>AC4 #</th>
+                <th>Volume (hl)</th>
+                <th>° Plato</th>
+                <th>Excise (EUR)</th>
+                <th>Production Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in batches %}
+            <tr>
+                <td>{{ b.batch_number }}</td>
+                <td>{{ b.beer_name }}</td>
+                <td>{{ b.ac4_number or '-' }}</td>
+                <td>{{ b.volume_hl }}</td>
+                <td>{{ b.plato_degrees or '-' }}</td>
+                <td>{{ "%.2f"|format(b.excise) }}</td>
+                <td>{{ b.production_date }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr style="font-weight: bold; background: #f8f9fa;">
+                <td colspan="5">Total Excise Due</td>
+                <td>EUR {{ "%.2f"|format(total_excise) }}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No batches to report.</p>
+    {% endif %}
+    
+    <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #ddd;">
+        <p style="color: #7f8c8d; font-size: 12px;">
+            <strong>Note:</strong> This report is for internal use. The official AC4 declaration must be submitted
+            via the PLDA (PaperLess Douane en Accijnzen) system by Thursday of the week following consumption.
+        </p>
+    </div>
+</div>
+{% endblock %}

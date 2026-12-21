@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Cards - Brewery Admin{% endblock %}
+
+{% block content %}
+<div class="no-print" style="margin-bottom: 20px;">
+    <button class="btn" onclick="window.print()">🖨️ Print Stock Cards</button>
+</div>
+
+<div class="card">
+    <div class="report-header">
+        <h1>Voorraadfiche Grondstoffen</h1>
+        <p>Raw Materials Stock Card</p>
+    </div>
+    {% if ingredients %}
+    <table>
+        <thead>
+            <tr>
+                <th>Raw Material</th>
+                <th>Category</th>
+                <th>Current Stock</th>
+                <th>Unit</th>
+                <th>Min Stock</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in ingredients %}
+            <tr>
+                <td>{{ item.name }}</td>
+                <td>{{ item.category }}</td>
+                <td><strong>{{ item.quantity }}</strong></td>
+                <td>{{ item.unit }}</td>
+                <td>{{ item.min_stock }}</td>
+                <td>
+                    {% if item.quantity <= 0 %}
+                    <span class="badge badge-out">Out of stock</span>
+                    {% elif item.quantity < item.min_stock %}
+                    <span class="badge badge-low">Low stock</span>
+                    {% else %}
+                    <span class="badge badge-active">OK</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No raw materials registered.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="report-header">
+        <h1>Voorraadfiche Afgewerkte Producten</h1>
+        <p>Finished Products Stock Card</p>
+    </div>
+    {% if finished_goods %}
+    <table>
+        <thead>
+            <tr>
+                <th>Batch</th>
+                <th>Beer</th>
+                <th>AC4 #</th>
+                <th>Packaging</th>
+                <th>Quantity</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in finished_goods %}
+            <tr>
+                <td>{{ item.batch_number }}</td>
+                <td>{{ item.beer_name }}</td>
+                <td>{{ item.ac4_number or '-' }}</td>
+                <td>{{ packaging_types[item.packaging_type].name if item.packaging_type in packaging_types else item.packaging_type }}</td>
+                <td><strong>{{ item.quantity }}</strong></td>
+                <td>{{ item.created_at }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No finished products registered.</p>
+    {% endif %}
+</div>
+{% endblock %}

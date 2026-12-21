@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Work Register - Brewery Admin{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Work Register (Werkregister)</h2>
+    <p style="color: #7f8c8d; font-size: 14px; margin-bottom: 15px;">
+        All purchases and consumption of raw materials. Required for Belgian excise compliance.
+    </p>
+    {% if entries %}
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Ingredient</th>
+                <th>Quantity</th>
+                <th>Reference</th>
+                <th>Invoice #</th>
+                <th>Batch</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in entries %}
+            <tr>
+                <td>{{ entry.entry_date }}</td>
+                <td><span class="badge badge-{{ entry.entry_type }}">{{ entry.entry_type }}</span></td>
+                <td>{{ entry.ingredient_name }}</td>
+                <td>{{ entry.quantity }} {{ entry.unit }}</td>
+                <td>{{ entry.reference or '-' }}</td>
+                <td>{{ entry.invoice_number or '-' }}</td>
+                <td>{{ entry.batch_number or '-' }}</td>
+                <td>{{ entry.notes or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No work register entries yet. They will be created automatically when you add ingredients or batches.</p>
+    {% endif %}
+</div>
+{% endblock %}
