@@ -502,6 +502,9 @@ TRANSLATIONS_NL = {
     'Ingredients will be auto-deducted from recipe': 'Ingrediënten worden automatisch afgeschreven volgens recept',
     'Extra Raw Materials (packaging)': 'Extra grondstoffen (verpakking)',
     'Bottles, crown caps, extra yeast, sugar, etc. — deducted from inventory': 'Flessen, kroonsloten, extra gist, suiker, etc. — afgeschreven van voorraad',
+    'WIP Stock Card': 'WIP Voorraadfiche',
+    'Beer in fermenters (not yet finished)': 'Bier in gistvaten (nog niet afgewerkt)',
+    'Select fermenter': 'Selecteer gistvat',
     'Are you sure?': 'Weet je het zeker?',
     'Upload': 'Uploaden',
     'Print': 'Afdrukken',
@@ -1066,6 +1069,53 @@ def basislijst_report():
     return render_template('basislijst_report.html', beer_types=types)
 
 
+@app.route('/reports/wip-stock')
+def wip_stock():
+    conn = get_db()
+    # Get current contents of all fermenters, grouped by batch
+    fermenters = conn.execute("SELECT * FROM equipment WHERE equipment_type = 'fermenter' ORDER BY name").fetchall()
+    
+    wip_data = []
+    for f in fermenters:
+        # Current volume in this fermenter
+        incoming = conn.execute(
+            'SELECT COALESCE(SUM(volume_l), 0) as total FROM fermenter_transfers WHERE to_equipment_id = ?',
+            (f['id'],)
+        ).fetchone()['total']
+        outgoing = conn.execute(
+            'SELECT COALESCE(SUM(volume_l), 0) as total FROM fermenter_transfers WHERE from_equipment_id = ?',
+            (f['id'],)
+        ).fetchone()['total']
+        current_volume = incoming - outgoing
+        
+        if current_volume > 0:
+            # Get the batch(es) in this fermenter
+            batches_in = conn.execute('''
+                SELECT ft.batch_id, b.batch_number, b.beer_name, b.plato_degrees,
+                       SUM(ft.volume_l) as volume_in,
+                       (SELECT COALESCE(SUM(volume_l), 0) FROM fermenter_transfers 
+                        WHERE from_equipment_id = ? AND batch_id = ft.batch_id) as volume_out
+                FROM fermenter_transfers ft
+                JOIN batches b ON ft.batch_id = b.id
+                WHERE ft.to_equipment_id = ?
+                GROUP BY ft.batch_id
+                HAVING volume_in - volume_out > 0
+            ''', (f['id'], f['id'])).fetchall()
+            
+            for bi in batches_in:
+                wip_data.append({
+                    'fermenter_name': f['name'],
+                    'fermenter_capacity': f['capacity_l'],
+                    'batch_number': bi['batch_number'],
+                    'beer_name': bi['beer_name'],
+                    'plato_degrees': bi['plato_degrees'],
+                    'volume_l': round(bi['volume_in'] - bi['volume_out'], 1),
+                })
+    
+    conn.close()
+    return render_template('wip_stock.html', wip_data=wip_data)
+
+
 @app.route('/batches')
 def batches():
     conn = get_db()
@@ -1083,8 +1133,9 @@ def batches():
         b['volume_rounded'] = vol_rounded
         b['plato_category'] = plato_cat
     beer_types_list = conn.execute('SELECT id, name, plato_degrees FROM beer_types ORDER BY name').fetchall()
+    fermenters_list = conn.execute("SELECT id, name, capacity_l FROM equipment WHERE equipment_type = 'fermenter' ORDER BY name").fetchall()
     conn.close()
-    return render_template('batches.html', batches=items, beer_types_list=beer_types_list)
+    return render_template('batches.html', batches=items, beer_types_list=beer_types_list, fermenters_list=fermenters_list)
 
 
 @app.route('/batches/add', methods=['POST'])
@@ -1092,6 +1143,7 @@ def add_batch():
     batch_number = request.form['batch_number']
     beer_name = request.form['beer_name']
     beer_type_id = int(request.form.get('beer_type_id', 0)) or None
+    fermenter_id = int(request.form.get('fermenter_id', 0)) or None
     volume_hl = float(request.form['volume_hl'])
     alcohol_percentage = safe_float(request.form.get('alcohol_percentage'))
     plato_degrees = safe_float(request.form.get('plato_degrees'))
@@ -1117,6 +1169,21 @@ def add_batch():
             (batch_number, beer_name, beer_type_id, volume_hl, alcohol_percentage, plato_degrees, production_date)
         )
         batch_id = cursor.lastrowid
+        
+        # Link batch to fermenter and log initial fill
+        if fermenter_id:
+            conn.execute(
+                'INSERT INTO batch_equipment (batch_id, equipment_id) VALUES (?, ?)',
+                (batch_id, fermenter_id)
+            )
+            # Log initial fill: volume_hl * 100 = liters
+            volume_l = volume_hl * 100
+            conn.execute(
+                '''INSERT INTO fermenter_transfers 
+                   (batch_id, from_equipment_id, to_equipment_id, transfer_type, volume_l, transfer_date) 
+                   VALUES (?, NULL, ?, 'fill', ?, ?)''',
+                (batch_id, fermenter_id, volume_l, production_date)
+            )
         
         # Auto-deduct ingredients from basislijst recipe
         if beer_type_id:

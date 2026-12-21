@@ -25,6 +25,15 @@
             <p style="color: var(--text-muted); font-size: 12px; margin-top: 5px;">{{ 'Ingredients will be auto-deducted from recipe'|t }}</p>
         </div>
         <div class="form-group">
+            <label>{{ 'Fermenter'|t }}</label>
+            <select name="fermenter_id" required>
+                <option value="">{{ 'Select fermenter'|t }}...</option>
+                {% for f in fermenters_list %}
+                <option value="{{ f.id }}">{{ f.name }} ({{ f.capacity_l }}L)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
             <label>{{ 'Volume (hl)'|t }}</label>
             <input type="number" name="volume_hl" step="0.1" required placeholder="e.g. 10.5">
         </div>
