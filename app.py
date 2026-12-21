@@ -480,6 +480,9 @@ TRANSLATIONS_NL = {
     'Save': 'Opslaan',
     'Delete': 'Verwijderen',
     'Cancel': 'Annuleren',
+    'Edit': 'Bewerken',
+    'Print Report': 'Rapport afdrukken',
+    'Are you sure?': 'Weet je het zeker?',
     'Upload': 'Uploaden',
     'Print': 'Afdrukken',
     'Calculate': 'Berekenen',
@@ -996,6 +999,51 @@ def add_beer_type():
         flash(f'Beer type "{name}" already exists!', 'error')
     conn.close()
     return redirect(url_for('beer_types'))
+
+
+@app.route('/beer-types/<int:beer_type_id>/edit', methods=['POST'])
+def edit_beer_type(beer_type_id):
+    name = request.form['name']
+    plato_degrees = float(request.form['plato_degrees'])
+    brewing_yield = float(request.form.get('brewing_yield', 0)) or None
+    description = request.form.get('description', '')
+    
+    conn = get_db()
+    conn.execute(
+        'UPDATE beer_types SET name = ?, plato_degrees = ?, brewing_yield = ?, description = ? WHERE id = ?',
+        (name, plato_degrees, brewing_yield, description, beer_type_id)
+    )
+    conn.commit()
+    conn.close()
+    flash(f'Beer type "{name}" updated!', 'success')
+    return redirect(url_for('beer_types'))
+
+
+@app.route('/beer-types/<int:beer_type_id>/delete', methods=['POST'])
+def delete_beer_type(beer_type_id):
+    conn = get_db()
+    conn.execute('DELETE FROM beer_type_ingredients WHERE beer_type_id = ?', (beer_type_id,))
+    conn.execute('DELETE FROM beer_types WHERE id = ?', (beer_type_id,))
+    conn.commit()
+    conn.close()
+    flash('Beer type deleted!', 'success')
+    return redirect(url_for('beer_types'))
+
+
+@app.route('/reports/basislijst')
+def basislijst_report():
+    conn = get_db()
+    types = [dict(row) for row in conn.execute('SELECT * FROM beer_types ORDER BY name').fetchall()]
+    for bt in types:
+        bt_ingredients = conn.execute('''
+            SELECT bti.*, i.name as ingredient_name, i.unit
+            FROM beer_type_ingredients bti
+            JOIN ingredients i ON bti.ingredient_id = i.id
+            WHERE bti.beer_type_id = ?
+        ''', (bt['id'],)).fetchall()
+        bt['ingredients'] = [dict(row) for row in bt_ingredients]
+    conn.close()
+    return render_template('basislijst_report.html', beer_types=types)
 
 
 @app.route('/batches')
