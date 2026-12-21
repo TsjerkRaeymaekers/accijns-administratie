@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Beer Types (Basislijst) - Brewery Admin{% endblock %}
+{% block title %}Beer Types (Basislijst) - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="card">
@@ -27,19 +27,20 @@
 </div>
 
 <div class="card">
-    <h2>Beer Type Base Lists</h2>
+    <h2>Beer Type Base Lists (Recepten)</h2>
     <p style="color: #7f8c8d; font-size: 14px; margin-bottom: 15px;">
         These base lists define the raw materials needed per hectoliter for each beer type (Belgian excise requirement).
     </p>
     {% if beer_types %}
         {% for bt in beer_types %}
-        <div style="border: 1px solid #ddd; border-radius: 4px; padding: 15px; margin-bottom: 15px;">
-            <h3 style="color: #2c3e50;">{{ bt.name }} <span class="badge badge-active">{{ bt.plato_degrees }}° Plato</span></h3>
-            {% if bt.brewing_yield %}<p style="color: #7f8c8d; font-size: 13px;">Brewing yield: {{ bt.brewing_yield }}%</p>{% endif %}
+        <div style="border: 1px solid var(--border); border-radius: 4px; padding: 15px; margin-bottom: 15px;">
+            <h3 style="color: var(--text);">{{ bt.name }} <span class="badge badge-active">{{ bt.plato_degrees }}° Plato</span></h3>
+            {% if bt.brewing_yield %}<p style="color: var(--text-muted); font-size: 13px;">Brewing yield: {{ bt.brewing_yield }}%</p>{% endif %}
+            
             {% if bt.ingredients %}
             <table style="margin-top: 10px;">
                 <thead>
-                    <tr><th>Raw Material</th><th>Qty per hl</th><th>Unit</th></tr>
+                    <tr><th>Raw Material</th><th>Qty per hl</th><th>Unit</th><th class="no-print"></th></tr>
                 </thead>
                 <tbody>
                     {% for ing in bt.ingredients %}
@@ -47,17 +48,41 @@
                         <td>{{ ing.ingredient_name }}</td>
                         <td>{{ ing.quantity_per_hl }}</td>
                         <td>{{ ing.unit }}</td>
+                        <td class="no-print">
+                            <form method="POST" action="{{ url_for('delete_beer_type_ingredient', beer_type_id=bt.id, link_id=ing.id) }}" style="display:inline;">
+                                <button type="submit" class="btn btn-sm" style="background: #e74c3c;">✕</button>
+                            </form>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
             {% else %}
-            <p style="color: #7f8c8d; font-size: 13px;">No ingredients defined for this beer type yet.</p>
+            <p style="color: var(--text-muted); font-size: 13px;">No ingredients in recipe yet.</p>
             {% endif %}
+            
+            <div class="no-print" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+                <form method="POST" action="{{ url_for('add_beer_type_ingredient', beer_type_id=bt.id) }}" style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 150px;">
+                        <label style="font-size: 12px;">Ingredient</label>
+                        <select name="ingredient_id" required style="width: 100%;">
+                            <option value="">Select...</option>
+                            {% for ing in ingredients_list %}
+                            <option value="{{ ing.id }}">{{ ing.name }} ({{ ing.unit }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="width: 120px;">
+                        <label style="font-size: 12px;">Qty per hl</label>
+                        <input type="number" name="quantity_per_hl" step="0.01" required placeholder="e.g. 2.5" style="width: 100%;">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-success">+ Add</button>
+                </form>
+            </div>
         </div>
         {% endfor %}
     {% else %}
-    <p style="color: #7f8c8d;">No beer types defined yet.</p>
+    <p style="color: var(--text-muted);">No beer types defined yet.</p>
     {% endif %}
 </div>
 {% endblock %}

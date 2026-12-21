@@ -338,6 +338,7 @@ def init_db():
     default_settings = {
         'app_name': 'Brewery Admin (BE)',
         'theme': 'light',
+        'language': 'en',
         'logo_path': '',
         'smtp_host': '',
         'smtp_port': '587',
@@ -457,11 +458,86 @@ def get_all_settings():
     return {row['key']: row['value'] for row in rows}
 
 
+# Translation dictionary (EN -> NL)
+TRANSLATIONS_NL = {
+    'Dashboard': 'Dashboard',
+    'Batches': 'Batches',
+    'Ingredients': 'Ingrediënten',
+    'Beer Types': 'Biertypes',
+    'Equipment': 'Uitrusting',
+    'Fermenters': 'Gistvaten',
+    'Finished': 'Eindproduct',
+    'Work Register': 'Werkregister',
+    'Invoices': 'Facturen',
+    'Losses': 'Verliezen',
+    'Stock Cards': 'Voorraadfiches',
+    'AC4 Report': 'AC4 Rapport',
+    'Settings': 'Instellingen',
+    'Add New Batch': 'Nieuwe batch toevoegen',
+    'Add New Ingredient': 'Nieuw ingrediënt toevoegen',
+    'Add Equipment': 'Uitrusting toevoegen',
+    'Add Beer Type': 'Biertype toevoegen',
+    'Upload Invoice': 'Factuur uploaden',
+    'Save Settings': 'Instellingen opslaan',
+    'Name': 'Naam',
+    'Category': 'Categorie',
+    'Unit': 'Eenheid',
+    'Quantity': 'Hoeveelheid',
+    'Volume (hl)': 'Volume (hl)',
+    'Degrees Plato': 'Graden Plato',
+    'Alcohol %': 'Alcohol %',
+    'Production Date': 'Productiedatum',
+    'Batch Number': 'Batchnummer',
+    'Beer Name': 'Biernaam',
+    'AC4 Number': 'AC4-nummer',
+    'Status': 'Status',
+    'Date': 'Datum',
+    'Actions': 'Acties',
+    'Light': 'Licht',
+    'Dark (Night Mode)': 'Donker (Nachtmodus)',
+    'Theme': 'Thema',
+    'Language': 'Taal',
+    'English': 'Engels',
+    'Dutch': 'Nederlands',
+    'App Name': 'Appnaam',
+    'Logo': 'Logo',
+    'Company Information (for invoices)': 'Bedrijfsgegevens (voor facturen)',
+    'Company Name': 'Bedrijfsnaam',
+    'VAT / Enterprise Number': 'BTW / Ondernemingsnummer',
+    'Address': 'Adres',
+    'Email / SMTP (for sending invoices)': 'E-mail / SMTP (voor verzenden facturen)',
+    'SMTP Host': 'SMTP-host',
+    'SMTP Port': 'SMTP-poort',
+    'SMTP Username': 'SMTP-gebruikersnaam',
+    'SMTP Password': 'SMTP-wachtwoord',
+    'From Email': 'Van e-mail',
+    'Invoice Recipient (Billit inbox)': 'Factuurontvanger (Billit inbox)',
+    'AI Invoice Extraction (Mistral AI)': 'AI Factuurverwerking (Mistral AI)',
+    'Mistral API Key': 'Mistral API-sleutel',
+    'Raw Materials Stock Card': 'Voorraadfiche Grondstoffen',
+    'Finished Products Stock Card': 'Voorraadfiche Afgewerkte Producten',
+    'Excise Duty Calculator': 'Accijnsberekenaar',
+    'Total Excise (BE)': 'Totale accijns (BE)',
+    'Total Batches': 'Totaal batches',
+    'Total Excise Duty': 'Totale accijns',
+}
+
+
+@app.template_filter('t')
+def translate(text):
+    """Translate text based on the language setting."""
+    lang = get_setting('language', 'en')
+    if lang == 'nl':
+        return TRANSLATIONS_NL.get(text, text)
+    return text
+
+
 @app.context_processor
 def inject_settings():
     return {
         'app_name': get_setting('app_name', 'Brewery Admin'),
         'theme': get_setting('theme', 'light'),
+        'language': get_setting('language', 'en'),
         'logo_path': get_setting('logo_path', ''),
     }
 
@@ -663,8 +739,48 @@ def beer_types():
             WHERE bti.beer_type_id = ?
         ''', (bt['id'],)).fetchall()
         bt['ingredients'] = bt_ingredients
+    ingredients_list = conn.execute('SELECT id, name, unit FROM ingredients ORDER BY name').fetchall()
     conn.close()
-    return render_template('beer_types.html', beer_types=types, ingredients_list=[])
+    return render_template('beer_types.html', beer_types=types, ingredients_list=ingredients_list)
+
+
+@app.route('/beer-types/<int:beer_type_id>/ingredients/add', methods=['POST'])
+def add_beer_type_ingredient(beer_type_id):
+    ingredient_id = int(request.form['ingredient_id'])
+    quantity_per_hl = float(request.form['quantity_per_hl'])
+    
+    conn = get_db()
+    # Check if already exists
+    existing = conn.execute(
+        'SELECT id FROM beer_type_ingredients WHERE beer_type_id = ? AND ingredient_id = ?',
+        (beer_type_id, ingredient_id)
+    ).fetchone()
+    if existing:
+        conn.execute(
+            'UPDATE beer_type_ingredients SET quantity_per_hl = ? WHERE id = ?',
+            (quantity_per_hl, existing['id'])
+        )
+    else:
+        conn.execute(
+            'INSERT INTO beer_type_ingredients (beer_type_id, ingredient_id, quantity_per_hl) VALUES (?, ?, ?)',
+            (beer_type_id, ingredient_id, quantity_per_hl)
+        )
+    conn.commit()
+    
+    bt = conn.execute('SELECT name FROM beer_types WHERE id = ?', (beer_type_id,)).fetchone()
+    conn.close()
+    flash(f'Ingredient added to {bt["name"]} recipe!', 'success')
+    return redirect(url_for('beer_types'))
+
+
+@app.route('/beer-types/<int:beer_type_id>/ingredients/<int:link_id>/delete', methods=['POST'])
+def delete_beer_type_ingredient(beer_type_id, link_id):
+    conn = get_db()
+    conn.execute('DELETE FROM beer_type_ingredients WHERE id = ?', (link_id,))
+    conn.commit()
+    conn.close()
+    flash('Ingredient removed from recipe!', 'success')
+    return redirect(url_for('beer_types'))
 
 
 @app.route('/beer-types/add', methods=['POST'])
@@ -1142,6 +1258,10 @@ def save_settings():
     # Theme
     theme = request.form.get('theme', 'light')
     set_setting('theme', theme)
+    
+    # Language
+    language = request.form.get('language', 'en')
+    set_setting('language', language)
     
     # Logo upload
     if 'logo' in request.files:

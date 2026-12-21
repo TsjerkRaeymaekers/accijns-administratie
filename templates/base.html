@@ -99,19 +99,19 @@
                 <h1>🍺 {{ app_name }}</h1>
             </div>
             <nav>
-                <a href="{{ url_for('index') }}">Dashboard</a>
-                <a href="{{ url_for('batches') }}">Batches</a>
-                <a href="{{ url_for('ingredients') }}">Ingredients</a>
-                <a href="{{ url_for('beer_types') }}">Beer Types</a>
-                <a href="{{ url_for('equipment') }}">Equipment</a>
-                <a href="{{ url_for('fermenters') }}">Fermenters</a>
-                <a href="{{ url_for('finished_goods') }}">Finished</a>
-                <a href="{{ url_for('work_register') }}">Work Register</a>
-                <a href="{{ url_for('invoices') }}">Invoices</a>
-                <a href="{{ url_for('losses') }}">Losses</a>
-                <a href="{{ url_for('stock_cards') }}">Stock Cards</a>
-                <a href="{{ url_for('ac4_report') }}">AC4 Report</a>
-                <a href="{{ url_for('settings_page') }}">⚙️ Settings</a>
+                <a href="{{ url_for('index') }}">{{ 'Dashboard'|t }}</a>
+                <a href="{{ url_for('batches') }}">{{ 'Batches'|t }}</a>
+                <a href="{{ url_for('ingredients') }}">{{ 'Ingredients'|t }}</a>
+                <a href="{{ url_for('beer_types') }}">{{ 'Beer Types'|t }}</a>
+                <a href="{{ url_for('equipment') }}">{{ 'Equipment'|t }}</a>
+                <a href="{{ url_for('fermenters') }}">{{ 'Fermenters'|t }}</a>
+                <a href="{{ url_for('finished_goods') }}">{{ 'Finished'|t }}</a>
+                <a href="{{ url_for('work_register') }}">{{ 'Work Register'|t }}</a>
+                <a href="{{ url_for('invoices') }}">{{ 'Invoices'|t }}</a>
+                <a href="{{ url_for('losses') }}">{{ 'Losses'|t }}</a>
+                <a href="{{ url_for('stock_cards') }}">{{ 'Stock Cards'|t }}</a>
+                <a href="{{ url_for('ac4_report') }}">{{ 'AC4 Report'|t }}</a>
+                <a href="{{ url_for('settings_page') }}">⚙️ {{ 'Settings'|t }}</a>
             </nav>
         </div>
     </header>
