@@ -143,6 +143,24 @@ def init_db():
         )
     ''')
     
+    # Fermenter transfers (WIP - work in progress beer movements)
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS fermenter_transfers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            batch_id INTEGER NOT NULL,
+            from_equipment_id INTEGER,
+            to_equipment_id INTEGER NOT NULL,
+            transfer_type TEXT NOT NULL,
+            volume_l REAL NOT NULL,
+            transfer_date DATE NOT NULL,
+            notes TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (batch_id) REFERENCES batches(id),
+            FOREIGN KEY (from_equipment_id) REFERENCES equipment(id),
+            FOREIGN KEY (to_equipment_id) REFERENCES equipment(id)
+        )
+    ''')
+    
     # Batch ingredients (actual usage per batch)
     c.execute('''
         CREATE TABLE IF NOT EXISTS batch_ingredients (
@@ -350,6 +368,97 @@ def add_equipment():
     conn.close()
     flash(f'Equipment "{name}" added!', 'success')
     return redirect(url_for('equipment'))
+
+
+@app.route('/fermenters')
+def fermenters():
+    conn = get_db()
+    # Get all fermenter-type equipment
+    fermenters_list = conn.execute(
+        "SELECT * FROM equipment WHERE equipment_type = 'fermenter' ORDER BY name"
+    ).fetchall()
+    
+    # Calculate current content per fermenter
+    fermenter_status = []
+    for f in fermenters_list:
+        # Sum of transfers TO this fermenter minus transfers FROM this fermenter
+        incoming = conn.execute('''
+            SELECT COALESCE(SUM(volume_l), 0) as total 
+            FROM fermenter_transfers 
+            WHERE to_equipment_id = ?
+        ''', (f['id'],)).fetchone()['total']
+        outgoing = conn.execute('''
+            SELECT COALESCE(SUM(volume_l), 0) as total 
+            FROM fermenter_transfers 
+            WHERE from_equipment_id = ?
+        ''', (f['id'],)).fetchone()['total']
+        current_volume = incoming - outgoing
+        
+        # Get current batch (most recent transfer to this fermenter)
+        current_batch = conn.execute('''
+            SELECT ft.*, b.batch_number, b.beer_name
+            FROM fermenter_transfers ft
+            JOIN batches b ON ft.batch_id = b.id
+            WHERE ft.to_equipment_id = ?
+            ORDER BY ft.transfer_date DESC, ft.created_at DESC
+            LIMIT 1
+        ''', (f['id'],)).fetchone()
+        
+        fermenter_status.append({
+            'equipment': f,
+            'current_volume_l': round(current_volume, 1),
+            'capacity_l': f['capacity_l'],
+            'current_batch': current_batch,
+        })
+    
+    # Recent transfers
+    recent_transfers = conn.execute('''
+        SELECT ft.*, b.batch_number, b.beer_name,
+               e_from.name as from_name, e_to.name as to_name
+        FROM fermenter_transfers ft
+        JOIN batches b ON ft.batch_id = b.id
+        JOIN equipment e_to ON ft.to_equipment_id = e_to.id
+        LEFT JOIN equipment e_from ON ft.from_equipment_id = e_from.id
+        ORDER BY ft.transfer_date DESC, ft.created_at DESC
+        LIMIT 20
+    ''').fetchall()
+    
+    batches_list = conn.execute('SELECT id, batch_number, beer_name FROM batches ORDER BY batch_number DESC').fetchall()
+    conn.close()
+    
+    return render_template('fermenters.html',
+                           fermenter_status=fermenter_status,
+                           recent_transfers=recent_transfers,
+                           batches=batches_list,
+                           fermenters_list=fermenters_list)
+
+
+@app.route('/fermenters/transfer', methods=['POST'])
+def add_fermenter_transfer():
+    batch_id = int(request.form['batch_id'])
+    from_equipment_id = int(request.form.get('from_equipment_id', 0)) or None
+    to_equipment_id = int(request.form['to_equipment_id'])
+    transfer_type = request.form['transfer_type']
+    volume_l = float(request.form['volume_l'])
+    transfer_date = request.form['transfer_date']
+    notes = request.form.get('notes', '')
+    
+    conn = get_db()
+    conn.execute(
+        '''INSERT INTO fermenter_transfers 
+           (batch_id, from_equipment_id, to_equipment_id, transfer_type, volume_l, transfer_date, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?)''',
+        (batch_id, from_equipment_id, to_equipment_id, transfer_type, volume_l, transfer_date, notes)
+    )
+    conn.commit()
+    
+    # Get names for flash message
+    batch = conn.execute('SELECT batch_number FROM batches WHERE id = ?', (batch_id,)).fetchone()
+    to_eq = conn.execute('SELECT name FROM equipment WHERE id = ?', (to_equipment_id,)).fetchone()
+    conn.close()
+    
+    flash(f'Transfer logged: {volume_l}L of {batch["batch_number"]} to {to_eq["name"]}', 'success')
+    return redirect(url_for('fermenters'))
 
 
 @app.route('/ingredients')

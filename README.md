@@ -15,6 +15,7 @@ This app implements the three documents required by FOD Financiën for each tax 
 ### Additional Compliance Features
 
 - **Equipment traceability**: Track fermenters and equipment used per batch
+- **Fermenter WIP tracking**: Log beer transfers between fermenters (fill, transfer, drain)
 - **AC4 report**: Generate excise declaration report for PLDA submission
 - **Loss registration**: Record inventory losses and damages
 - **Inventory movements**: Full audit trail of all stock changes

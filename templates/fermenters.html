@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Fermenters - Brewery Admin{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Log Fermenter Transfer</h2>
+    <form method="POST" action="{{ url_for('add_fermenter_transfer') }}">
+        <div class="form-group">
+            <label>Batch</label>
+            <select name="batch_id" required>
+                <option value="">Select batch...</option>
+                {% for batch in batches %}
+                <option value="{{ batch.id }}">{{ batch.batch_number }} - {{ batch.beer_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Transfer Type</label>
+            <select name="transfer_type" required>
+                <option value="fill">Fill (new beer into fermenter)</option>
+                <option value="transfer">Transfer (between fermenters)</option>
+                <option value="drain">Drain (to packaging)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>From Fermenter (for transfers)</label>
+            <select name="from_equipment_id">
+                <option value="">None (fill or drain)</option>
+                {% for f in fermenters_list %}
+                <option value="{{ f.id }}">{{ f.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>To Fermenter</label>
+            <select name="to_equipment_id" required>
+                <option value="">Select fermenter...</option>
+                {% for f in fermenters_list %}
+                <option value="{{ f.id }}">{{ f.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Volume (liters)</label>
+            <input type="number" name="volume_l" step="0.1" required placeholder="e.g. 1500">
+        </div>
+        <div class="form-group">
+            <label>Transfer Date</label>
+            <input type="date" name="transfer_date" required>
+        </div>
+        <div class="form-group">
+            <label>Notes</label>
+            <input type="text" name="notes" placeholder="Optional notes">
+        </div>
+        <button type="submit" class="btn btn-success">Log Transfer</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Fermenter Status</h2>
+    {% if fermenter_status %}
+    <table>
+        <thead>
+            <tr>
+                <th>Fermenter</th>
+                <th>Capacity</th>
+                <th>Current Volume</th>
+                <th>Fill %</th>
+                <th>Current Batch</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for fs in fermenter_status %}
+            <tr>
+                <td><strong>{{ fs.equipment.name }}</strong></td>
+                <td>{{ fs.capacity_l }} L{% if fs.capacity_l %}{% endif %}</td>
+                <td>{{ fs.current_volume_l }} L</td>
+                <td>
+                    {% if fs.capacity_l and fs.capacity_l > 0 %}
+                        {{ "%.0f"|format((fs.current_volume_l / fs.capacity_l) * 100) }}%
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if fs.current_batch %}
+                        {{ fs.current_batch.batch_number }} ({{ fs.current_batch.beer_name }})
+                    {% else %}
+                        <span style="color: #7f8c8d;">Empty</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No fermenters registered. <a href="{{ url_for('equipment') }}">Add equipment first.</a></p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Recent Transfers</h2>
+    {% if recent_transfers %}
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Batch</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Volume</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ft in recent_transfers %}
+            <tr>
+                <td>{{ ft.transfer_date }}</td>
+                <td><span class="badge badge-{{ ft.transfer_type }}">{{ ft.transfer_type }}</span></td>
+                <td>{{ ft.batch_number }}</td>
+                <td>{{ ft.from_name or '-' }}</td>
+                <td>{{ ft.to_name }}</td>
+                <td>{{ ft.volume_l }} L</td>
+                <td>{{ ft.notes or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #7f8c8d;">No transfers logged yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
