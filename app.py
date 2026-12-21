@@ -481,6 +481,12 @@ TRANSLATIONS_NL = {
     'Delete': 'Verwijderen',
     'Cancel': 'Annuleren',
     'Edit': 'Bewerken',
+    # Navigation groups
+    'Production': 'Productie',
+    'Inventory': 'Voorraad',
+    'Administration': 'Administratie',
+    'Reports': 'Rapporten',
+    'Basislijst Report': 'Basislijst Rapport',
     'Print Report': 'Rapport afdrukken',
     'Are you sure?': 'Weet je het zeker?',
     'Upload': 'Uploaden',

@@ -37,35 +37,81 @@
         
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); }
         .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
-        header { background: var(--header-bg); color: var(--header-text); padding: 15px 0; margin-bottom: 30px; }
-        header .container { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        
+        /* Header */
+        header { background: var(--header-bg); color: var(--header-text); padding: 15px 0; margin-bottom: 30px; position: sticky; top: 0; z-index: 100; }
+        header .container { display: flex; justify-content: space-between; align-items: center; }
         .header-left { display: flex; align-items: center; gap: 15px; }
         .header-logo { max-height: 40px; max-width: 150px; }
-        header h1 { font-size: 22px; }
-        nav a { color: var(--header-text); text-decoration: none; margin: 2px; padding: 6px 10px; border-radius: 4px; font-size: 13px; display: inline-block; }
+        header h1 { font-size: 20px; }
+        
+        /* Hamburger menu */
+        .hamburger { display: none; background: none; border: none; color: var(--header-text); font-size: 24px; cursor: pointer; padding: 5px 10px; }
+        nav { display: flex; flex-wrap: wrap; gap: 2px; }
+        nav a { color: var(--header-text); text-decoration: none; padding: 6px 10px; border-radius: 4px; font-size: 13px; }
         nav a:hover { background: rgba(255,255,255,0.1); }
+        nav .nav-group { position: relative; }
+        nav .nav-group > a { cursor: pointer; }
+        nav .nav-dropdown { display: none; position: absolute; top: 100%; left: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 4px; min-width: 180px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 200; }
+        nav .nav-group:hover .nav-dropdown { display: block; }
+        nav .nav-dropdown a { display: block; color: var(--text); padding: 10px 15px; border-radius: 0; }
+        nav .nav-dropdown a:hover { background: var(--hover); }
+        
+        /* Mobile menu */
+        @media (max-width: 768px) {
+            .hamburger { display: block; }
+            nav { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--header-bg); flex-direction: column; padding: 10px; }
+            nav.open { display: flex; }
+            nav a { padding: 12px 15px; font-size: 14px; }
+            nav .nav-dropdown { position: static; display: block; background: rgba(0,0,0,0.2); box-shadow: none; border: none; }
+            nav .nav-group > a::after { content: " ▼"; font-size: 10px; }
+            header .container { flex-wrap: wrap; }
+            header h1 { font-size: 16px; }
+        }
+        
+        /* Cards */
         .card { background: var(--card-bg); border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         .card h2 { color: var(--text); margin-bottom: 15px; font-size: 18px; }
         .card h3 { color: var(--text); }
-        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
-        .stat-card { background: var(--card-bg); padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .stat-card .value { font-size: 32px; font-weight: bold; color: var(--text); }
-        .stat-card .label { color: var(--text-muted); font-size: 14px; margin-top: 5px; }
+        
+        /* Stats */
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat-card { background: var(--card-bg); padding: 15px; border-radius: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .stat-card .value { font-size: 28px; font-weight: bold; color: var(--text); }
+        .stat-card .label { color: var(--text-muted); font-size: 13px; margin-top: 5px; }
+        
+        /* Responsive tables */
+        .card { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
         th { background: var(--table-header); font-weight: 600; color: var(--text); }
         tr:hover { background: var(--hover); }
+        
+        @media (max-width: 768px) {
+            .card table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+            .card table thead, .card table tbody, .card table tr { display: table; width: 100%; table-layout: fixed; }
+            .card table th, .card table td { white-space: normal; word-wrap: break-word; }
+            th, td { padding: 8px; font-size: 13px; }
+        }
+        
+        /* Buttons */
         .btn { display: inline-block; padding: 10px 20px; background: #3498db; color: white; text-decoration: none; border-radius: 4px; border: none; cursor: pointer; font-size: 14px; }
         .btn:hover { background: #2980b9; }
         .btn-success { background: #27ae60; }
         .btn-success:hover { background: #219a52; }
         .btn-sm { padding: 5px 10px; font-size: 12px; }
+        
+        /* Flash messages */
         .flash { padding: 15px; border-radius: 4px; margin-bottom: 20px; }
         .flash.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
         .flash.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        /* Forms */
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: var(--text); }
         .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid var(--input-border); border-radius: 4px; font-size: 14px; background: var(--card-bg); color: var(--text); }
+        
+        /* Badges */
         .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
         .badge-active { background: #d4edda; color: #155724; }
         .badge-low { background: #fff3cd; color: #856404; }
@@ -79,11 +125,14 @@
         .badge-transfer { background: #fff3cd; color: #856404; }
         .badge-drain { background: #f8d7da; color: #721c24; }
         .badge-processed { background: #d4edda; color: #155724; }
+        
+        /* Reports */
         .report-header { text-align: center; margin-bottom: 30px; }
         .report-header h1 { color: var(--text); }
         .report-header p { color: var(--text-muted); }
+        
         @media print {
-            header, nav, .btn, .no-print { display: none !important; }
+            header, nav, .btn, .no-print, .hamburger { display: none !important; }
             .card { box-shadow: none; border: 1px solid #ddd; }
             body { background: white; color: black; }
         }
@@ -98,19 +147,41 @@
                 {% endif %}
                 <h1>🍺 {{ app_name }}</h1>
             </div>
-            <nav>
+            <button class="hamburger" onclick="toggleMenu()" aria-label="Menu">☰</button>
+            <nav id="main-nav">
                 <a href="{{ url_for('index') }}">{{ 'Dashboard'|t }}</a>
-                <a href="{{ url_for('batches') }}">{{ 'Batches'|t }}</a>
-                <a href="{{ url_for('ingredients') }}">{{ 'Ingredients'|t }}</a>
-                <a href="{{ url_for('beer_types') }}">{{ 'Beer Types'|t }}</a>
+                <div class="nav-group">
+                    <a>{{ 'Production'|t }} ▼</a>
+                    <div class="nav-dropdown">
+                        <a href="{{ url_for('batches') }}">{{ 'Batches'|t }}</a>
+                        <a href="{{ url_for('beer_types') }}">{{ 'Beer Types'|t }}</a>
+                        <a href="{{ url_for('fermenters') }}">{{ 'Fermenters'|t }}</a>
+                    </div>
+                </div>
+                <div class="nav-group">
+                    <a>{{ 'Inventory'|t }} ▼</a>
+                    <div class="nav-dropdown">
+                        <a href="{{ url_for('ingredients') }}">{{ 'Ingredients'|t }}</a>
+                        <a href="{{ url_for('finished_goods') }}">{{ 'Finished'|t }}</a>
+                        <a href="{{ url_for('stock_cards') }}">{{ 'Stock Cards'|t }}</a>
+                    </div>
+                </div>
+                <div class="nav-group">
+                    <a>{{ 'Administration'|t }} ▼</a>
+                    <div class="nav-dropdown">
+                        <a href="{{ url_for('work_register') }}">{{ 'Work Register'|t }}</a>
+                        <a href="{{ url_for('invoices') }}">{{ 'Invoices'|t }}</a>
+                        <a href="{{ url_for('losses') }}">{{ 'Losses'|t }}</a>
+                    </div>
+                </div>
+                <div class="nav-group">
+                    <a>{{ 'Reports'|t }} ▼</a>
+                    <div class="nav-dropdown">
+                        <a href="{{ url_for('ac4_report') }}">{{ 'AC4 Report'|t }}</a>
+                        <a href="{{ url_for('basislijst_report') }}">{{ 'Basislijst Report'|t }}</a>
+                    </div>
+                </div>
                 <a href="{{ url_for('equipment') }}">{{ 'Equipment'|t }}</a>
-                <a href="{{ url_for('fermenters') }}">{{ 'Fermenters'|t }}</a>
-                <a href="{{ url_for('finished_goods') }}">{{ 'Finished'|t }}</a>
-                <a href="{{ url_for('work_register') }}">{{ 'Work Register'|t }}</a>
-                <a href="{{ url_for('invoices') }}">{{ 'Invoices'|t }}</a>
-                <a href="{{ url_for('losses') }}">{{ 'Losses'|t }}</a>
-                <a href="{{ url_for('stock_cards') }}">{{ 'Stock Cards'|t }}</a>
-                <a href="{{ url_for('ac4_report') }}">{{ 'AC4 Report'|t }}</a>
                 <a href="{{ url_for('settings_page') }}">⚙️ {{ 'Settings'|t }}</a>
             </nav>
         </div>
@@ -125,5 +196,11 @@
         {% endwith %}
         {% block content %}{% endblock %}
     </div>
+    
+    <script>
+        function toggleMenu() {
+            document.getElementById('main-nav').classList.toggle('open');
+        }
+    </script>
 </body>
 </html>
